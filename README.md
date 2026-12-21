@@ -65,6 +65,7 @@ Skills shipped with the plugin:
 | `fiori-playwright-test` | Regression tests for Fiori apps |
 | `excel-spec-reader`, `excel-spec-writer` | Reading and writing Excel design documents (`sca-m hub excel`, `sca-m hub excel-write`) |
 | `sap-design-docs` | Basic design, detail design and code, in both directions, from the project's templates |
+| `sap-unit-test` | ABAP Unit: test cases from a design or from code, the test class, the run and its report |
 
 ## Build and run
 

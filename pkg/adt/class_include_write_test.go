@@ -26,6 +26,7 @@ type includeServer struct {
 	missingBody        string // and with which body
 	createFails        bool   // POST .../includes (create the test include) answers 500
 	activationBody     string // the activation response; empty means success
+	includeActivation  string // the response when the test include alone is activated
 	packageName        string // the package the repository search reports
 	initial            map[string]string
 	opts               []Option
@@ -86,6 +87,10 @@ func (cfg includeServer) start(t *testing.T) (*Client, func() []includeWireCall)
 			_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><chkrun:checkRunReports xmlns:chkrun="http://www.sap.com/adt/checkrun"/>`)
 		case strings.HasSuffix(r.URL.Path, "/activation"):
 			w.Header().Set("Content-Type", "application/xml")
+			if cfg.includeActivation != "" && strings.Contains(string(body), "/includes/testclasses") {
+				_, _ = io.WriteString(w, cfg.includeActivation)
+				return
+			}
 			_, _ = io.WriteString(w, cfg.activationBody)
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/includes"):
 			if cfg.createFails {
@@ -548,5 +553,24 @@ func TestTestIncludeMissing(t *testing.T) {
 		if got := testIncludeMissing(tt.err, "ZCL_PROBE"); got != tt.want {
 			t.Errorf("%s: testIncludeMissing = %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+// A class and its tests written in one call: the class activates, the test
+// include does not. That used to answer "updated and activated successfully",
+// and ABAP Unit then found no test class at all.
+func TestWriteSourceWithTestSourceReportsInactiveTestInclude(t *testing.T) {
+	c, _ := includeServer{includeActivation: activationErrorXML}.start(t)
+	result, err := c.WriteSource(context.Background(), "CLAS", "ZCL_PROBE",
+		"CLASS zcl_probe DEFINITION PUBLIC. ENDCLASS. CLASS zcl_probe IMPLEMENTATION. ENDCLASS.",
+		&WriteSourceOptions{Mode: WriteModeUpdate, TestSource: probeTestSource})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Success {
+		t.Fatalf("a test include that did not activate was reported as success: %s", result.Message)
+	}
+	if !strings.Contains(result.Message, "test include") || result.Activation == nil || len(result.Activation.Messages) == 0 {
+		t.Fatalf("result = message=%q activation=%+v, want the test include named and its messages", result.Message, result.Activation)
 	}
 }

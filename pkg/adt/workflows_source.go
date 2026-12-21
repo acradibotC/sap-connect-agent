@@ -1117,9 +1117,20 @@ func (c *Client) writeSourceUpdate(ctx context.Context, objectType, name, source
 
 			// Activate the test include
 			testIncludeURL := objectURL + "/includes/testclasses"
-			_, activateErr := c.Activate(ctx, testIncludeURL, name)
-			if activateErr != nil {
-				result.Message += fmt.Sprintf(" (Warning: Failed to activate test include: %v)", activateErr)
+			// The class itself is active by now, so a test include that does not
+			// activate must not be reported as a success: its test classes do
+			// not exist for ABAP Unit, and the run below would find none.
+			testActivation, activateErr := c.Activate(ctx, testIncludeURL, name)
+			if activateErr != nil || (testActivation != nil && !testActivation.Success) {
+				result.Success = false
+				if testActivation != nil {
+					result.Activation = testActivation
+				}
+				result.Message = "Class updated and activated, but its test include was saved inactive: it has errors - see the activation messages"
+				if activateErr != nil {
+					result.Message += fmt.Sprintf(" (%v)", activateErr)
+				}
+				return result, nil
 			}
 
 			// Run tests
