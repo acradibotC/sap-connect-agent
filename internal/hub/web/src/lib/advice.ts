@@ -30,7 +30,7 @@ const ADVICE_ENTRIES: readonly AdviceEntry[] = [
     re: /KeePassXC.*(not running|not answer|no answer|connect)/i,
     what: 'Không liên lạc được với KeePassXC.',
     action:
-      'Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh vsp keepassxc pair.',
+      'Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh sca-m keepassxc pair.',
   },
   {
     re: /no (matching )?entr|no login|not found in KeePassXC/i,

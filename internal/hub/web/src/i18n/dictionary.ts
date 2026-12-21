@@ -28,9 +28,9 @@ export const I18N: Record<string, readonly [string, string]> = {
     '再試行し、KeePassXC の確認で Allow を押してください (Remember にはチェックしないでください)。',
   ],
   'Không liên lạc được với KeePassXC.': ['KeePassXC cannot be reached.', 'KeePassXC に接続できません。'],
-  'Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh vsp keepassxc pair.': [
-    'Open KeePassXC, turn on Browser Integration and retry. If it is not paired yet, run vsp keepassxc pair.',
-    'KeePassXC を開いて Browser Integration を有効にし、再試行してください。未ペアリングの場合は vsp keepassxc pair を実行してください。',
+  'Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh sca-m keepassxc pair.': [
+    'Open KeePassXC, turn on Browser Integration and retry. If it is not paired yet, run sca-m keepassxc pair.',
+    'KeePassXC を開いて Browser Integration を有効にし、再試行してください。未ペアリングの場合は sca-m keepassxc pair を実行してください。',
   ],
   'KeePassXC không có mục đăng nhập cho hệ thống này.': [
     'KeePassXC has no login entry for this system.',
@@ -126,9 +126,9 @@ export const I18N: Record<string, readonly [string, string]> = {
     '「編集」を押し、パスワード (Windows) に入力して保存してください。',
   ],
   'KeePassXC: đã ghép': ['KeePassXC: paired', 'KeePassXC: ペアリング済み'],
-  'KeePassXC: chưa ghép (chạy vsp keepassxc pair)': [
-    'KeePassXC: not paired (run vsp keepassxc pair)',
-    'KeePassXC: 未ペアリング (vsp keepassxc pair を実行)',
+  'KeePassXC: chưa ghép (chạy sca-m keepassxc pair)': [
+    'KeePassXC: not paired (run sca-m keepassxc pair)',
+    'KeePassXC: 未ペアリング (sca-m keepassxc pair を実行)',
   ],
   'Chưa có hệ thống nào. Bấm "Thêm hệ thống" hoặc "Nhập từ cấu hình Claude".': [
     'No system yet. Press "Add system" or "Import from Claude settings".',
@@ -258,9 +258,9 @@ export const I18N: Record<string, readonly [string, string]> = {
   'Chọn package': ['Pick packages', 'パッケージを選択'],
   'Dùng các package đã chọn': ['Use the selected packages', '選択したパッケージを使用'],
   'Đóng': ['Close', '閉じる'],
-  'Không tìm thấy kết nối vsp nào trong cấu hình Claude.': [
-    'No vsp connection found in the Claude settings.',
-    'Claude 設定に vsp 接続が見つかりません。',
+  'Không tìm thấy kết nối sca-m nào trong cấu hình Claude.': [
+    'No sca-m connection found in the Claude settings.',
+    'Claude 設定に sca-m 接続が見つかりません。',
   ],
   'đang để mật khẩu trong cấu hình: sẽ lấy từ KeePassXC': [
     'keeps a password in the settings: it will come from KeePassXC',

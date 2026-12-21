@@ -347,7 +347,7 @@ export function App() {
                 />
                 {hubState.keepassxcPaired
                   ? L('KeePassXC: đã ghép')
-                  : L('KeePassXC: chưa ghép (chạy vsp keepassxc pair)')}
+                  : L('KeePassXC: chưa ghép (chạy sca-m keepassxc pair)')}
               </span>
             }
           />
