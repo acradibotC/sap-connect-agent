@@ -68,6 +68,8 @@ ENDCLASS.
 | A RAP business object through EML | `cl_botd_txbufdbl_bo_test_env` or `cl_botd_mockemlapi_bo_test_env` |
 | The date, the user, a number range | A parameter or an interface of the class under test |
 
+On ABAP Cloud the code under test reads released CDS views, not tables (`I_CountryText`, not `T005T`), and the double is made for that view: `i_dependency_list = VALUE #( ( 'I_COUNTRYTEXT' ) )`, the rows typed `STANDARD TABLE OF I_CountryText`. This runs on S/4HANA Public Cloud as it does on-premise.
+
 A dependency created inside a method (`NEW zcl_dep( )`, a direct call of a function module) cannot be replaced: say so and propose the smallest change that makes it replaceable (constructor parameter, interface). Change the class under test only with the user's yes. `TEST-SEAM` is not for new code.
 
 ### Test data
@@ -84,6 +86,7 @@ SAP(action="test", target="CLAS ZCL_X", params={"object_url": "/sap/bc/adt/oo/cl
 
 - The answer is JSON: `ok`, `counts` (classes, methods, passed, failed, notRun), and per method its alerts. `"only_failures": true` for a long run.
 - A failed assertion may say only "Different values": give each `assert` a `msg` that names the case, and read the line in `at`.
+- Titles and details come in the logon language of the system; go by `kind`, the method name and `at`, not by the wording.
 - `ok` is false when no test method ran or a class was not run (risk level, duration): read `note`; that is not a pass.
 - A failed test: decide first whether the test or the code is wrong, against the DD. Fix the test when it is wrong. When the code is wrong, show it and ask; do not bend the test to make it green.
 - Never raise a risk level, delete an assertion or skip a case to get past a failure or a system limit.
@@ -94,4 +97,4 @@ Tell the user, from the last run: cases planned, written, passed, failed, not ru
 
 An Excel list or report, when asked for: the project's template (`.sap/templates`, skill `excel-spec-writer`); one row per case with its number, the test method, the result, the date of the run and the message of a failure. No template: ask for one, or give the table as Markdown.
 
-Throwaway objects made for a trial go in `$TMP` and are deleted afterwards; say what was created and what was removed.
+Throwaway objects made for a trial go in `$TMP` and are deleted afterwards; say what was created and what was removed. A system without `$TMP` (ABAP Cloud): only in a package the user names. Ask the system first whether a write there is recorded in a transport (`SAP(action="system", params={"type": "get_transport_info", "object_url": ..., "dev_class": ...})`); when it is, the user names the request, never pick one from the list.
