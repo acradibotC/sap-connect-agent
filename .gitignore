@@ -1,0 +1,127 @@
+cookies.txt
+cookies
+cookie.txt
+cookie
+cookie*.txt
+
+# Sub-repos
+mcp-abap-adt/
+abap-adt-api-lib/
+abap-adt-api/
+
+# MCP config (contains credentials)
+.mcp.json
+.mcp*.json
+./claude/abap-adt-api-lib/
+
+# Codex MCP config (contains credentials)
+codex.toml
+.codex.toml
+codex*.toml
+agents.toml
+
+# Binaries
+/build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/mcp-abap-adt-go
+/vsp
+
+# Test binary
+*.test
+
+# Coverage
+coverage.out
+coverage.html
+
+# Go workspace
+go.work
+go.work.sum
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*
+!.env.example
+
+# sca-m config files (contain credentials)
+.vsp*.json
+vsp.tmp.json
+vsp*.tmp.json
+.vsp/
+
+# Session summaries (may contain credentials)
+*SESSION-SUMMARY*
+abap-adt-api/
+
+# Session logs
+sessions/
+node_modules/
+
+# Local stash for in-progress notes / reports with customer-identifying content
+.local/
+
+# Transient files
+*.jsonl
+# …except recorded debugger conversations, which are test fixtures on purpose.
+# They are taken from a live system, so the recorder drops Set-Cookie and every
+# other header that carries a session or names a server before writing one, and
+# a test in pkg/saprfc re-checks the committed files on every run.
+!pkg/saprfc/testdata/cassettes/*.jsonl
+2026-*-last-login-*
+
+# GoReleaser artifacts
+RELEASE_NOTES.md
+dist/
+
+# Operational scratch — sensitive session notes, live CR dumps, bug repros
+# with real identifiers. Anything that names a live system, user, transport,
+# or customer object goes here, NEVER in tracked docs.
+.local/
+.codex
+.codex/
+_bugs/
+CR_*.md
+cr-*.md
+AGENTS.md
+amdp-breakpoint-test-results-*.log
+
+# Live SAP session cookies (credential material)
+cookie-*.txt
+cookie-*
+
+# Third-party source drops evaluated in place
+quickjs/
+quickjs.zip
+
+# Local scratch, never committed (see .private/README.md)
+.private/
+
+# Isolated worktrees for background agents
+.claude/worktrees/
+
+# response cache (VSP_CACHE)
+.vsp-cache/
+
+# sap-connect plugin: its own MCP declaration is not a credentials file
+!claude-plugin/sap-connect/.mcp.json
+
+# The hub dashboard build is embedded by go:embed and must be committed.
+!internal/hub/web/dist/
+
+# sap-debug-replay exports (system and user names of live sessions)
+debug-replays/

@@ -1,0 +1,33 @@
+{
+  "name": "sap-manager-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@ui5/webcomponents": "~2.29.0",
+    "@ui5/webcomponents-base": "~2.29.0",
+    "@ui5/webcomponents-fiori": "~2.29.0",
+    "@ui5/webcomponents-icons": "~2.29.0",
+    "@ui5/webcomponents-react": "2.29.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

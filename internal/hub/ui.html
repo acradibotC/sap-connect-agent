@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý SAP</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1f2328; --quiet:#5d6470; --line:#d9dce1; --accent:#1f6feb; --ok:#1a7f37; --bad:#cf222e; --warn:#9a6700; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181c; --card:#1f2228; --ink:#e6e8eb; --quiet:#9aa1ab; --line:#353a42; --accent:#4c8dff; --ok:#3fb950; --bad:#f85149; --warn:#d29922; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:16px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  main { padding:20px 24px; max-width:1200px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  .hint { color:var(--quiet); font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--quiet); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  tr:last-child td { border-bottom:0; }
+  .id { font-family:ui-monospace, Consolas, monospace; font-weight:600; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid var(--line); font-size:12px; margin:0 4px 4px 0; color:var(--quiet); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; }
+  dialog { border:1px solid var(--line); border-radius:10px; padding:0; width:min(760px, 96vw); background:var(--card); color:var(--ink); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  form { padding:20px 24px; }
+  fieldset { border:0; padding:0; margin:0 0 16px; display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
+  legend { font-weight:600; margin-bottom:8px; grid-column:1/-1; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--quiet); }
+  label.check { flex-direction:row; align-items:center; gap:8px; color:var(--ink); }
+  label.wide { grid-column:1/-1; }
+  input, select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }
+  textarea { min-height:60px; resize:vertical; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; padding-top:8px; border-top:1px solid var(--line); margin-top:8px; }
+  #msg { margin:0 0 16px; min-height:20px; }
+  .empty { padding:32px; text-align:center; color:var(--quiet); }
+  tr.off td { opacity:.55; }
+  tr.off td:last-child { opacity:1; }
+  .switch { min-width:84px; }
+  .switch.on { border-color:var(--ok); color:var(--ok); }
+  .switch.ro { border-color:var(--warn); color:var(--warn); }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row input { flex:1; }
+  .picker { grid-column:1/-1; border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--bg); }
+  .pklist { max-height:240px; overflow:auto; display:grid; grid-template-columns:1fr 1fr; gap:2px 16px; }
+  .pklist label { flex-direction:row; align-items:flex-start; gap:8px; color:var(--ink); font-size:13px; }
+  .pklist .hint { font-size:12px; }
+  [hidden] { display:none !important; }
+  header { flex-wrap:wrap; padding-bottom:0; }
+  header h1 { flex:0 1 auto; padding-bottom:14px; margin-right:16px; }
+  header .tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-left:auto; padding-bottom:12px; }
+  .tab { border:0; border-bottom:3px solid transparent; border-radius:0; background:none; padding:8px 6px 12px; margin-right:10px; color:var(--quiet); }
+  .tab[aria-selected=true] { color:var(--ink); border-color:var(--accent); font-weight:600; }
+  h2 { font-size:16px; margin:0; } section { margin-top:28px; }
+  .head { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px; } .sp { flex:1; }
+  .head label { flex-direction:row; align-items:center; white-space:nowrap; min-width:0; max-width:100%; } .head select { min-width:0; max-width:100%; }
+  #pjSel { font-weight:600; font-size:15px; }
+  .try { display:grid; grid-template-columns:1.4fr 1fr 1.6fr; gap:12px; } .try input { font-family:ui-monospace,Consolas,monospace; text-transform:uppercase; }
+  .res { margin:10px 0 0; min-height:22px; font-weight:600; } .res .hint { font-weight:400; }
+  .prop { border:1px solid var(--line); border-left:3px solid var(--warn); background:var(--card); border-radius:8px; padding:12px 16px; margin-bottom:8px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .prop > div:first-child { flex:1 1 320px; min-width:0; } .prop p { margin:0 0 4px; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .scroll { overflow-x:auto; } .mono { font-family:ui-monospace,Consolas,monospace; } td .mono { font-weight:600; } td small { display:block; color:var(--quiet); overflow-wrap:anywhere; }
+  details { border:1px solid var(--line); background:var(--card); border-radius:8px; margin-bottom:8px; } summary { cursor:pointer; padding:10px 14px; } summary .hint { margin-left:8px; }
+  details ul, details p { margin:0; padding:0 20px 8px 34px; } details p { padding-left:14px; } details li { margin:4px 0; } pre { overflow-x:auto; background:var(--bg); padding:10px; border-radius:6px; font-size:12px; margin:0 14px 12px; }
+  #askText { width:100%; min-height:72px; background:var(--card); }
+  main.wide { max-width:none; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:20px; align-items:start; } .layout > div { min-width:0; }
+  .seg { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); margin-top:14px; }
+  .seg button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none; color:var(--quiet); padding:6px 10px; }
+  .seg button[aria-selected=true] { color:var(--ink); border-color:var(--accent); font-weight:600; }
+  .seg .n { display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:999px; background:var(--warn); color:#16181c; font-size:11px; font-weight:700; }
+  .prop.done { border-left-color:var(--line); opacity:.8; }
+  .chat { position:sticky; top:12px; height:calc(100vh - 110px); min-height:520px; display:flex; flex-direction:column; border:1px solid var(--line); background:var(--card); border-radius:10px; overflow:hidden; }
+  .chat .bar { display:flex; gap:8px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; } .chat .bar b { flex:1; }
+  .chat select, .chat .bar button { font-size:13px; padding:4px 8px; }
+  .perm { padding:6px 12px; font-size:12px; color:var(--quiet); border-bottom:1px solid var(--line); background:var(--bg); }
+  .log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .bubble { max-width:92%; padding:8px 12px; border-radius:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:3px; }
+  .ai { align-self:flex-start; background:var(--bg); border:1px solid var(--line); border-bottom-left-radius:3px; }
+  .step { align-self:flex-start; font-size:12px; color:var(--quiet); font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+  .step.bad { color:var(--bad); }
+  .log .prop { margin:0; background:var(--bg); }
+  .log [data-pid] { align-self:stretch; }
+  .quick { display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px 0; } .quick button { font-size:12px; padding:3px 10px; border-radius:999px; }
+  .compose { padding:8px 12px 12px; display:flex; flex-direction:column; gap:6px; } .compose textarea { min-height:64px; resize:vertical; background:var(--bg); }
+  .chip { display:inline-flex; gap:6px; align-items:center; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:1px 4px 1px 10px; margin:0 4px 4px 0; } .chip button { border:0; padding:0 6px; background:none; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .cardn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:10px 14px; } .cardn b { display:block; font-size:20px; } .cardn span { font-size:12px; color:var(--quiet); }
+  .bars { display:grid; grid-template-columns:auto 1fr auto; gap:3px 10px; align-items:center; font-size:12px; }
+  .bars .bar { height:10px; background:var(--accent); border-radius:2px; min-width:1px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .chat .usage { font-size:12px; color:var(--quiet); padding:0 12px 6px; }
+  .working::after { content:'…'; }
+  @media (max-width:1050px) { .layout { grid-template-columns:minmax(0,1fr); } .chat { position:static; height:640px; } }
+  @media (max-width:700px) { .try { grid-template-columns:1fr; } main { padding:16px; } header { padding:12px 16px 0; } }
+
+  /* --- Joule-like theme ------------------------------------------------ */
+  :root { --bg:#f6f4fe; --card:#ffffff; --ink:#1c1535; --quiet:#655d86; --line:#e3ddf7; --accent:#6c3cf4; --accent-2:#a44cf6; --accent-soft:#efe9ff;
+          --ok:#1b7f3b; --ok-soft:#e5f5ea; --bad:#c8102e; --bad-soft:#fde8ec; --warn:#b45309; --warn-soft:#fff3e0; --shadow:0 1px 2px rgba(40,20,110,.06), 0 4px 16px rgba(40,20,110,.06); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#100c24; --card:#1a1537; --ink:#ece8ff; --quiet:#a49dc8; --line:#2e2656; --accent:#8d6bff; --accent-2:#c07bff; --accent-soft:#2a2150;
+          --ok:#4cc77a; --ok-soft:#173826; --bad:#ff6b81; --bad-soft:#3d1a25; --warn:#f3a64a; --warn-soft:#3a2914; --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); } }
+  body { font:14px/1.5 "72", "72full", system-ui, "Segoe UI", sans-serif; }
+  header { background:linear-gradient(110deg,#1b0b4b 0%,#3a17a6 45%,#7330f0 78%,#b04cf0 100%); border-bottom:0; color:#fff; box-shadow:0 2px 12px rgba(60,20,160,.25); }
+  header h1 { color:#fff; letter-spacing:.2px; }
+  header h1::before { content:"✦"; margin-right:8px; color:#d9c7ff; }
+  header .tab { color:rgba(255,255,255,.75); }
+  header .tab[aria-selected=true] { color:#fff; border-color:#fff; }
+  header .tools .hint { color:rgba(255,255,255,.85); }
+  header .tools .hint.ok::before { content:"● "; color:#7cf0a6; }
+  header .tools .hint.warn::before { content:"● "; color:#ffcf70; }
+  header .tools button { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.35); color:#fff; }
+  header .tools button:hover { background:rgba(255,255,255,.22); }
+  header .tools button.primary { background:#fff; color:#4b1fd1; border-color:#fff; font-weight:600; }
+  button { border-radius:8px; padding:6px 14px; transition:background .15s, border-color .15s; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button.primary { background:linear-gradient(135deg,var(--accent),var(--accent-2)); border-color:transparent; color:#fff; }
+  button.primary:hover:not(:disabled) { filter:brightness(1.08); }
+  button.ghost { background:transparent; border-color:transparent; color:var(--accent); }
+  button.ghost:hover:not(:disabled) { background:var(--accent-soft); }
+  button.danger { color:var(--bad); }
+  button.danger.ghost:hover:not(:disabled) { background:var(--bad-soft); border-color:transparent; }
+  .pill { border-radius:999px; border-color:var(--line); background:var(--bg); }
+  .pill.warn { color:var(--warn); background:var(--warn-soft); border-color:transparent; }
+  .pill.ro { color:var(--accent); background:var(--accent-soft); border-color:transparent; }
+  .pill.ok { color:var(--ok); background:var(--ok-soft); border-color:transparent; }
+  dialog { border-radius:14px; box-shadow:0 20px 60px rgba(30,10,90,.35); }
+  dialog legend { color:var(--accent); }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:-1px; border-color:transparent; }
+  table, details, .prop, .cardn, .chat { box-shadow:var(--shadow); }
+  .prop { border-left-color:var(--accent); }
+  .seg button[aria-selected=true], .tab[aria-selected=true] { border-color:var(--accent); }
+  header .tab[aria-selected=true] { border-color:#fff; }
+  .bars .bar { background:linear-gradient(90deg,var(--accent),var(--accent-2)); }
+  .me { background:linear-gradient(135deg,var(--accent),var(--accent-2)); }
+  .chat .bar { background:linear-gradient(110deg,#2a1180,#7330f0); color:#fff; border-bottom:0; }
+  .chat .bar select, .chat .bar button { background:rgba(255,255,255,.14); color:#fff; border-color:rgba(255,255,255,.35); }
+  .chat .bar select option { color:#000; }
+
+  .switch { border-radius:999px; }
+  .switch.on { border-color:transparent; color:var(--accent); background:var(--accent-soft); font-weight:600; }
+  .switch.ro { border-color:transparent; color:var(--warn); background:var(--warn-soft); }
+  .cardn b { color:var(--accent); }
+
+  /* --- system cards ----------------------------------------------------- */
+  .sysgroup { margin:4px 0 22px; }
+  .sysgroup h2 { font-size:15px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .sysgroup h2 .count { font-size:12px; color:var(--quiet); font-weight:500; background:var(--accent-soft); border-radius:999px; padding:0 8px; }
+  .sysgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:14px; }
+  .sys { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:10px; border-top:3px solid var(--accent); }
+  .sys.onprem { border-top-color:#2f6fdc; }
+  .sys.bad { border-color:var(--bad); }
+  .sys.off { opacity:.65; }
+  .sys-head { display:flex; align-items:center; gap:12px; }
+  .kicon { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:20px; flex:none; }
+  .kicon.cloud { background:linear-gradient(135deg,#ede5ff,#f6e9ff); }
+  .kicon.onprem { background:linear-gradient(135deg,#e3edff,#eef4ff); }
+  @media (prefers-color-scheme: dark) { .kicon.cloud { background:#2c2160; } .kicon.onprem { background:#1d2a52; } }
+  .sys-title { flex:1; min-width:0; }
+  .sys-title .id { font-size:15px; }
+  .sys-title .hint { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .state { font-size:12px; font-weight:600; border-radius:999px; padding:2px 10px; white-space:nowrap; }
+  .state.on { color:var(--ok); background:var(--ok-soft); }
+  .state.off { color:var(--quiet); background:var(--bg); }
+  .sys-url { font-size:12px; color:var(--quiet); overflow-wrap:anywhere; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chips .pill { margin:0; }
+  .sys-test { font-size:13px; border-radius:8px; padding:6px 10px; background:var(--bg); }
+  .sys-test.ok { color:var(--ok); background:var(--ok-soft); }
+  .sys-test.bad { color:var(--bad); background:var(--bad-soft); }
+  .sys-test .hint { display:block; color:inherit; opacity:.85; }
+  .sys-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border-top:1px solid var(--line); padding-top:10px; }
+  .sws { display:flex; gap:14px; flex-wrap:wrap; }
+  .sw { display:inline-flex; align-items:center; gap:8px; border:0; background:none; padding:2px 0; cursor:pointer; color:var(--ink); font-size:13px; }
+  .sw:hover:not(:disabled) { border:0; }
+  .sw .track { width:36px; height:20px; border-radius:999px; background:var(--line); position:relative; transition:background .15s; flex:none; }
+  .sw .track::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.3); transition:left .15s; }
+  .sw[aria-checked=true] .track { background:linear-gradient(135deg,var(--accent),var(--accent-2)); }
+  .sw[aria-checked=true] .track::after { left:18px; }
+  .sw.ro[aria-checked=true] .track { background:var(--warn); }
+  .sys-btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .emptybox { text-align:center; padding:40px; border:2px dashed var(--line); border-radius:14px; color:var(--quiet); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quản lý SAP</h1>
+  <div role="tablist"><button class="tab" role="tab" id="tabC" aria-selected="true" aria-controls="paneC">Kết nối</button><button class="tab" role="tab" id="tabP" aria-selected="false" aria-controls="paneP">Dự án</button></div>
+  <div class="tools" id="toolsC">
+    <span id="kp" class="hint"></span>
+    <button id="btnImport">Nhập từ cấu hình Claude</button>
+    <button id="btnAdd" class="primary">Thêm hệ thống</button>
+  </div>
+</header>
+<main>
+  <p id="msg" class="hint" aria-live="polite"></p>
+  <div id="paneC" role="tabpanel" aria-labelledby="tabC">
+  <div id="rows"></div>
+  <p class="hint">Danh sách lưu tại <span id="reg"></span>. Không có mật khẩu nào được lưu ở đây: mật khẩu lấy từ KeePassXC khi cần.</p>
+  </div>
+  <div id="paneP" role="tabpanel" aria-labelledby="tabP" hidden>
+   <div class="layout">
+    <div>
+    <div class="head">
+      <select id="pjSel" aria-label="Dự án"></select><span id="pjPills"></span><span class="sp"></span>
+      <button id="pjReload">Tải lại</button><button id="pjAdd">Thêm dự án</button><button id="pjDrop" class="danger">Bỏ khỏi danh sách</button>
+    </div>
+    <p class="hint" id="pjDir" style="margin:0"></p>
+    <p class="bad" id="pjProblem"></p>
+    <p class="empty" id="pjEmpty" hidden></p>
+    <div id="pjBody">
+      <div class="seg" role="tablist" id="seg"></div>
+      <div data-view="props"><section><div id="props"></div></section></div>
+      <div data-view="name" hidden>
+      <section><div class="head"><h2>Thử tên object</h2></div>
+        <div class="try"><label>Package<input id="tryPk" list="tryPks" autocomplete="off"><datalist id="tryPks"></datalist></label><label>Loại<select id="tryTy"></select></label><label>Tên object<input id="tryNm" autocomplete="off" placeholder="vd: ZI_SALES"></label></div>
+        <p class="res" id="tryRes" aria-live="polite"></p></section>
+      <section><div class="head"><h2>Quy tắc đặt tên</h2><span class="sp"></span><label>Áp dụng cho <select id="scSel"></select></label><label>Khi sai tên <select><option>Chỉ nhắc</option><option disabled>Chặn (chưa có)</option></select></label></div>
+        <p class="hint" id="scInfo"></p>
+        <div class="scroll"><table><thead><tr><th>Dùng</th><th>Loại object</th><th>Tên mẫu</th><th>Nguồn</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
+        <div id="excBox" style="margin-top:8px"></div></section>
+      </div>
+      <div data-view="guide" hidden><section><p class="hint">Claude đọc các mục này khi làm việc trong dự án. Muốn sửa: nói với Claude ở khung chat.</p><div id="guide"></div></section></div>
+      <div data-view="skill" hidden><section><p class="hint">Skill là cách làm một việc cụ thể, Claude tự dùng khi gặp việc đó. Nằm trong .claude\skills của dự án.</p><div id="skills"></div></section></div>
+      <div data-view="tpl" hidden><section><p class="hint">File mẫu Claude dùng khi tạo tài liệu hoặc code mới. Nằm trong .sap\templates; bản bị thay được giữ trong .sap\templates\.old.</p><div id="tpls"></div></section></div>
+      <div data-view="usage" hidden><section>
+        <div class="head"><span class="hint">Phiên Claude Code chạy trong thư mục dự án và thư mục con</span><span class="sp"></span><label>Khoảng <select id="usDays"><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="all">Tất cả</option></select></label><button id="usReload">Tính lại</button></div>
+        <div id="usBody"></div>
+        <p class="hint">Chi phí là ước tính theo giá API niêm yết. Dùng tài khoản Claude thì không bị tính tiền theo token: lượt dùng trừ vào hạn mức của gói. Các lệnh gọi nền của Claude Code (đặt tiêu đề, kiểm tra an toàn) không ghi trong lịch sử phiên, nên số thật cao hơn một chút.</p>
+      </section></div>
+      <div data-view="hist" hidden><section><ul id="hist" class="hint"></ul></section></div>
+    </div>
+    </div>
+    <aside class="chat" id="chat" aria-label="Trò chuyện với Claude">
+      <div class="bar"><b id="chatTitle">Claude</b><select id="chatModel" aria-label="Model"><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="haiku">Haiku</option></select><button id="chatNew">Cuộc mới</button></div>
+      <div class="usage" id="chatUsage" hidden></div>
+      <div class="perm">Claude chạy trên máy bạn, bằng tài khoản Claude của bạn. Claude chỉ đọc thư mục dự án và soạn đề xuất: không sửa quy tắc, không gọi SAP, không chạy lệnh. Mọi thay đổi chờ bạn duyệt.</div>
+      <div class="log" id="chatLog" aria-live="polite"></div>
+      <div class="quick" id="chatQuick"></div>
+      <div class="compose"><div id="chatFiles"></div><textarea id="chatIn" placeholder="Ví dụ: Value help mới phải kết thúc bằng _VH" aria-label="Tin nhắn cho Claude"></textarea>
+        <div class="row" style="justify-content:space-between"><button id="chatAttach">Đính kèm file</button><input type="file" id="chatFile" hidden multiple><span class="hint">Enter để gửi · Shift+Enter xuống dòng</span><button class="primary" id="chatSend">Gửi</button></div></div>
+    </aside>
+   </div>
+  </div>
+</main>
+
+<dialog id="pjDlg">
+  <form method="dialog" id="pjForm">
+    <fieldset><legend>Thêm dự án</legend>
+      <label class="wide">Đường dẫn đầy đủ của thư mục dự án<input name="dir" required placeholder="D:\du-an"></label>
+      <p class="hint wide" style="margin:0;grid-column:1/-1">Quy tắc nằm trong thư mục con .sap của dự án. Thêm vào đây không tạo hay sửa file nào.</p></fieldset>
+    <p id="pjErr" class="bad"></p>
+    <div class="foot"><button type="button" id="pjCancel">Hủy</button><button type="submit" class="primary">Thêm</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form id="frm" method="dialog">
+    <fieldset>
+      <legend id="dlgTitle">Hệ thống</legend>
+      <label>Mã (dùng trong Claude)<input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,39}" placeholder="vd: devsys, prodsys-a"></label>
+      <label>Tên hiển thị<input name="name" placeholder="vd: Dev system"></label>
+      <label>Loại hệ thống
+        <select name="kind">
+          <option value="btp">SAP BTP ABAP Environment</option>
+          <option value="s4-public">S/4HANA Public Cloud</option>
+          <option value="s4-private">S/4HANA Private Cloud</option>
+          <option value="onprem">On-premise (S/4HANA, NetWeaver)</option>
+          <option value="legacy">Hệ thống cũ (ECC, dưới 7.31)</option>
+        </select>
+      </label>
+      <label>Client<input name="client" maxlength="3" placeholder="100"></label>
+      <label class="wide">URL ADT (để trống nếu chỉ dùng SAP GUI)<input name="url" placeholder="https://..."></label>
+    </fieldset>
+    <fieldset>
+      <legend>Đăng nhập</legend>
+      <label>Cách đăng nhập
+        <select name="auth">
+          <option value="keepassxc">Mật khẩu từ KeePassXC</option>
+          <option value="sso">SSO trình duyệt</option>
+          <option value="cookie">File cookie</option>
+        </select>
+      </label>
+      <label>User SAP / email<input name="user" placeholder="để trống nếu KeePassXC chỉ có một mục"></label>
+      <label>Ngôn ngữ<input name="language" maxlength="2" placeholder="EN"></label>
+      <label data-auth="cookie">File cookie<input name="cookieFile"></label>
+      <label class="wide" data-auth="keepassxc">URL của mục KeePassXC (nếu khác URL ADT)<input name="keepassxcUrl"></label>
+      <label class="check"><input type="checkbox" name="insecure"> Bỏ qua kiểm tra chứng chỉ TLS</label>
+    </fieldset>
+    <fieldset>
+      <legend>Quyền của Claude</legend>
+      <label class="check"><input type="checkbox" name="readOnly"> Chỉ đọc</label>
+      <label class="check"><input type="checkbox" name="blockFreeSQL"> Chặn câu SQL tự do</label>
+      <label class="check"><input type="checkbox" name="enableTransports"> Cho dùng transport</label>
+      <label class="check"><input type="checkbox" name="allowTransportableEdits"> Cho sửa object có transport</label>
+      <label class="wide">Package được ghi (cách nhau bằng dấu phẩy; để trống là mọi package)
+        <span class="row"><input name="allowedPackages" placeholder="ZSAP490*, $TMP"><button type="button" id="btnPick">Chọn từ hệ thống…</button></span>
+      </label>
+      <div class="wide picker" id="picker" hidden>
+        <div class="row"><input id="pkQ" placeholder="Mẫu tìm, vd: Z*, ZRAP*" value="Z*"><button type="button" id="pkGo">Tìm</button><button type="button" id="pkClose">Đóng</button></div>
+        <p class="hint" id="pkMsg"></p>
+        <div id="pkList" class="pklist"></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Khác</legend>
+      <label>Mục SAP Logon (dự phòng SAP GUI)<input name="guiLogonEntry" placeholder="vd: DEV"></label>
+      <label>Ghi chú<input name="notes"></label>
+      <label class="check wide"><input type="checkbox" name="disabled"> Tạm tắt hệ thống này (Claude không thấy và không gọi được)</label>
+      <label class="wide">Chỉ dùng cho các thư mục dự án (mỗi dòng một thư mục; để trống là mọi dự án)<textarea name="projects" placeholder="D:\work\demo-project"></textarea></label>
+    </fieldset>
+    <p id="formErr" class="bad"></p>
+    <div class="foot">
+      <button type="button" id="btnCancel">Hủy</button>
+      <button type="submit" class="primary">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="imp">
+  <form method="dialog" id="impForm">
+    <fieldset style="display:block">
+      <legend>Nhập từ cấu hình Claude</legend>
+      <p class="hint">Các kết nối vsp đang có trong cấu hình Claude. Mật khẩu không được chép: kết nối nào đang dùng mật khẩu sẽ chuyển sang lấy từ KeePassXC.</p>
+      <div id="impList"></div>
+    </fieldset>
+    <div class="foot">
+      <button type="button" id="impCancel">Đóng</button>
+      <button type="submit" class="primary" id="impOk">Nhập các mục đã chọn</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const key = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+const kinds = { 'btp':'BTP ABAP', 's4-public':'S/4 Public Cloud', 's4-private':'S/4 Private Cloud', 'onprem':'On-premise', 'legacy':'Hệ thống cũ' };
+const auths = { 'keepassxc':'KeePassXC', 'sso':'SSO trình duyệt', 'cookie':'File cookie' };
+let state = { systems: [], status: {} };
+let editing = null;
+
+const $ = (s, el = document) => el.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
+const msg = (t, cls = 'hint') => { const m = $('#msg'); m.className = cls; m.textContent = t; };
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'X-Hub-Key': key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || (r.status === 401 ? 'Thiếu khóa truy cập: mở lại trang từ địa chỉ sap_manage đưa ra.' : 'Lỗi ' + r.status));
+  return data;
+}
+
+function fmtTime(t) { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('vi-VN'); }
+
+const kindLook = { 'btp': ['☁️', true], 's4-public': ['☁️', true], 's4-private': ['☁️', true], 'onprem': ['🏢', false], 'legacy': ['🏛️', false] };
+
+function render() {
+  $('#reg').textContent = state.registry || '';
+  $('#kp').textContent = state.keepassxcPaired ? 'KeePassXC: đã ghép' : 'KeePassXC: chưa ghép (chạy sca-m keepassxc pair)';
+  $('#kp').className = state.keepassxcPaired ? 'hint ok' : 'hint warn';
+  const box = $('#rows'); box.replaceChildren();
+  if (!state.systems.length) { box.append(el('div', { class: 'emptybox' }, 'Chưa có hệ thống nào. Bấm "Thêm hệ thống" hoặc "Nhập từ cấu hình Claude".')); return; }
+  for (const cloud of [true, false]) {
+    const group = state.systems.filter(s => (kindLook[s.kind] || ['🔷', false])[1] === cloud);
+    if (!group.length) continue;
+    box.append(el('section', { class: 'sysgroup' },
+      el('h2', {}, cloud ? '☁️ Cloud' : '🏢 On-premise', el('span', { class: 'count' }, String(group.length))),
+      el('div', { class: 'sysgrid' }, group.map(card))));
+  }
+}
+
+function card(s) {
+  const st = state.status[s.id];
+  const [icon, cloud] = kindLook[s.kind] || ['🔷', false];
+  const toggle = (field, on, done) => async e => {
+    e.currentTarget.disabled = true;
+    try { await api('POST', '/api/toggle?id=' + encodeURIComponent(s.id) + '&field=' + field + '&on=' + on); msg(done, 'ok'); }
+    catch (err) { msg(err.message, 'bad'); }
+    await load();
+  };
+  const sw = (label, checked, cls, title, onclick, disabled) => {
+    const b = el('button', { class: 'sw ' + cls, role: 'switch', 'aria-checked': String(checked), title, onclick }, el('span', { class: 'track' }), label);
+    if (disabled) b.disabled = true;
+    return b;
+  };
+  const chips = [];
+  if (s.url) chips.push(el('span', { class: 'pill' }, 'ADT'), el('span', { class: 'pill' }, '🔑 ' + (auths[s.auth] || s.auth)));
+  if (s.guiLogonEntry) chips.push(el('span', { class: 'pill' }, '🖥️ SAP GUI: ' + s.guiLogonEntry));
+  if (!s.url) chips.push(el('span', { class: 'pill' }, 'Chỉ SAP GUI'));
+  if (!s.url) {}
+  else if (s.readOnly) chips.push(el('span', { class: 'pill ro' }, '🔒 Chỉ đọc'));
+  else if (s.allowedPackages && s.allowedPackages.length) chips.push(el('span', { class: 'pill' + (s.allowedPackages.includes('*') ? ' warn' : '') }, '✏️ Ghi: ' + s.allowedPackages.join(', ')));
+  else chips.push(el('span', { class: 'pill warn' }, '✏️ Ghi: mọi package'));
+  if (s.allowTransportableEdits) chips.push(el('span', { class: 'pill' }, 'Sửa object có transport'));
+  if (s.enableTransports) chips.push(el('span', { class: 'pill' }, 'Transport'));
+  if (s.blockFreeSQL) chips.push(el('span', { class: 'pill ok' }, 'Chặn SQL'));
+  chips.push(el('span', { class: 'pill', title: (s.projects || []).join('\n') }, '📁 ' + ((s.projects && s.projects.length) ? s.projects.length + ' dự án' : 'Mọi dự án')));
+  const test = st
+    ? el('div', { class: 'sys-test ' + (st.ok ? 'ok' : 'bad'), title: st.message }, (st.ok ? '✅ Kết nối được · ' : '❌ Lỗi · ') + fmtTime(st.at), !st.ok ? el('span', { class: 'hint' }, st.message.slice(0, 180)) : null)
+    : el('div', { class: 'sys-test' }, '○ Chưa thử kết nối');
+  const testBtn = el('button', { class: 'primary', onclick: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Đang thử…'; msg('Đang đăng nhập ' + s.id + '. Nếu KeePassXC hỏi quyền, hãy bấm Allow.'); try { const r = await api('POST', '/api/test?id=' + encodeURIComponent(s.id)); msg(r.ok ? s.id + ': kết nối được.' : s.id + ': ' + r.message, r.ok ? 'ok' : 'bad'); } catch (err) { msg(err.message, 'bad'); } await load(); } }, '🔌 Thử kết nối');
+  if (!s.url || s.disabled) testBtn.disabled = true;
+  return el('article', { class: 'sys ' + (cloud ? 'cloud' : 'onprem') + (s.disabled ? ' off' : '') + (st && !st.ok ? ' bad' : '') },
+    el('div', { class: 'sys-head' },
+      el('div', { class: 'kicon ' + (cloud ? 'cloud' : 'onprem') }, icon),
+      el('div', { class: 'sys-title' }, el('div', { class: 'id' }, s.id), el('div', { class: 'hint' }, [s.name && s.name !== s.id ? s.name : '', kinds[s.kind] || s.kind, s.client ? 'client ' + s.client : ''].filter(Boolean).join(' · '))),
+      el('span', { class: 'state ' + (s.disabled ? 'off' : 'on') }, s.disabled ? '○ Đang tắt' : '● Đang bật')),
+    s.url ? el('div', { class: 'sys-url' }, s.url.replace(/^https?:\/\//, '')) : null,
+    s.notes ? el('div', { class: 'hint' }, s.notes) : null,
+    el('div', { class: 'chips' }, chips),
+    test,
+    el('div', { class: 'sys-foot' },
+      el('div', { class: 'sws' },
+        sw('Hoạt động', !s.disabled, 'power', s.disabled ? 'Đang tắt: Claude không thấy hệ thống này' : 'Đang bật',
+          toggle('disabled', !s.disabled, s.disabled ? 'Đã bật ' + s.id + '. Claude dùng được ngay.' : 'Đã tắt ' + s.id + '. Claude không gọi được nữa; cấu hình vẫn giữ nguyên.')),
+        sw('Chỉ đọc', !!s.readOnly, 'ro', s.readOnly ? 'Claude chỉ đọc được' : 'Claude được ghi theo quyền đã đặt',
+          toggle('readOnly', !s.readOnly, s.readOnly ? s.id + ': Claude được ghi lại theo quyền đã đặt.' : s.id + ': chuyển sang chỉ đọc.'), !s.url)),
+      el('div', { class: 'sys-btns' }, testBtn,
+        el('button', { onclick: () => openForm(s) }, '✎ Sửa'),
+        el('button', { class: 'danger ghost', title: 'Xóa khỏi danh sách', onclick: async () => { if (!confirm('Xóa kết nối ' + s.id + '? Việc này chỉ xóa khỏi danh sách, không đụng tới SAP hay KeePassXC.')) return; try { await api('DELETE', '/api/system?id=' + encodeURIComponent(s.id)); msg('Đã xóa ' + s.id + '.'); } catch (err) { msg(err.message, 'bad'); } await load(); } }, '🗑 Xóa'))));
+}
+
+function openForm(s) {
+  editing = s ? s.id : null;
+  const f = $('#frm'); f.reset(); $('#formErr').textContent = '';
+  $('#dlgTitle').textContent = s ? 'Sửa ' + s.id : 'Thêm hệ thống';
+  const v = s || { kind: 's4-public', auth: 'keepassxc', blockFreeSQL: true };
+  for (const e of f.elements) {
+    if (!e.name) continue;
+    const val = v[e.name];
+    if (e.type === 'checkbox') e.checked = !!val;
+    else if (e.name === 'allowedPackages') e.value = (val || []).join(', ');
+    else if (e.name === 'projects') e.value = (val || []).join('\n');
+    else e.value = val == null ? '' : val;
+  }
+  toggleAuth();
+  $('#picker').hidden = true;
+  $('#dlg').showModal();
+}
+
+function toggleAuth() {
+  const a = $('#frm').elements.auth.value;
+  for (const l of document.querySelectorAll('[data-auth]')) l.style.display = l.dataset.auth === a ? '' : 'none';
+}
+
+$('#frm').elements.auth.addEventListener('change', toggleAuth);
+
+// Package picker: searches the saved system, adds ticked names to the field.
+function pkgField() { return $('#frm').elements.allowedPackages; }
+function currentPkgs() { return pkgField().value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean); }
+$('#btnPick').addEventListener('click', () => {
+  const p = $('#picker');
+  p.hidden = !p.hidden;
+  $('#pkList').replaceChildren();
+  $('#pkMsg').textContent = editing ? 'Tìm package trên ' + editing + '. Lần đầu có thể cần bấm Allow trong KeePassXC.' : 'Lưu hệ thống trước, rồi mở lại để chọn package từ hệ thống.';
+  $('#pkGo').disabled = !editing;
+});
+$('#pkClose').addEventListener('click', () => { $('#picker').hidden = true; });
+$('#pkQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pkGo').click(); } });
+$('#pkGo').addEventListener('click', async () => {
+  const btn = $('#pkGo'), list = $('#pkList');
+  btn.disabled = true; btn.textContent = 'Đang tìm…'; list.replaceChildren();
+  $('#pkMsg').textContent = 'Đang tìm trên ' + editing + '…';
+  try {
+    const r = await api('GET', '/api/packages?id=' + encodeURIComponent(editing) + '&q=' + encodeURIComponent($('#pkQ').value));
+    const have = new Set(currentPkgs());
+    $('#pkMsg').textContent = r.packages && r.packages.length
+      ? r.packages.length + ' package' + (r.truncated ? ' (còn nữa: thu hẹp mẫu tìm để thấy hết)' : '') + '. Tích để thêm, bỏ tích để bớt.'
+      : 'Không có package nào khớp.';
+    for (const p of r.packages || []) {
+      const cb = el('input', { type: 'checkbox', value: p.name });
+      cb.checked = have.has(p.name);
+      cb.addEventListener('change', () => {
+        const cur = currentPkgs().filter(x => x !== p.name);
+        if (cb.checked) cur.push(p.name);
+        pkgField().value = cur.join(', ');
+      });
+      list.append(el('label', {}, cb, el('span', {}, el('span', { class: 'id' }, p.name), p.description ? el('div', { class: 'hint' }, p.description) : null)));
+    }
+  } catch (err) { $('#pkMsg').textContent = err.message; $('#pkMsg').className = 'hint bad'; }
+  finally { btn.disabled = false; btn.textContent = 'Tìm'; }
+});
+$('#frm').elements.kind.addEventListener('change', e => { if (!editing && (e.target.value === 'legacy')) $('#frm').elements.url.placeholder = 'thường không có ADT: để trống và điền mục SAP Logon'; });
+$('#btnAdd').addEventListener('click', () => openForm(null));
+$('#btnCancel').addEventListener('click', () => $('#dlg').close());
+$('#frm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target, s = {};
+  for (const e of f.elements) {
+    if (!e.name) continue;
+    if (e.type === 'checkbox') s[e.name] = e.checked;
+    else if (e.name === 'allowedPackages') s[e.name] = e.value.split(',').map(x => x.trim()).filter(Boolean);
+    else if (e.name === 'projects') s[e.name] = e.value.split('\n').map(x => x.trim()).filter(Boolean);
+    else s[e.name] = e.value.trim();
+  }
+  try {
+    await api('POST', '/api/system' + (editing ? '?prev=' + encodeURIComponent(editing) : ''), s);
+    $('#dlg').close(); msg('Đã lưu ' + s.id + '. Claude dùng được ngay; danh sách trong công cụ SAP cập nhật khi kết nối lại MCP.', 'ok'); await load();
+  } catch (err) { $('#formErr').textContent = err.message; }
+});
+
+$('#btnImport').addEventListener('click', async () => {
+  try {
+    const list = await api('GET', '/api/import');
+    const box = $('#impList'); box.replaceChildren();
+    if (!list.length) box.append(el('p', { class: 'hint' }, 'Không tìm thấy kết nối sca-m nào trong cấu hình Claude.'));
+    for (const c of list.sort((a, b) => a.from.localeCompare(b.from))) {
+      const dis = c.exists || !!c.problem;
+      const cb = el('input', { type: 'checkbox', value: c.from }); if (dis) cb.disabled = true; else cb.checked = true;
+      box.append(el('label', { class: 'check', style: 'margin:8px 0;align-items:flex-start' }, cb,
+        el('span', {}, el('b', {}, c.from), ' → ', el('span', { class: 'id' }, c.id), ' · ', kinds[c.kind] || c.kind, ' · ', auths[c.auth] || c.auth,
+          c.hadPassword ? el('div', { class: 'warn' }, 'Đang để mật khẩu trong cấu hình: sau khi nhập sẽ lấy từ KeePassXC (cần có mục trong KeePassXC).') : null,
+          c.exists ? el('div', { class: 'hint' }, 'Đã có trong danh sách.') : null,
+          c.problem ? el('div', { class: 'bad' }, c.problem) : null)));
+    }
+    $('#imp').showModal();
+  } catch (err) { msg(err.message, 'bad'); }
+});
+$('#impCancel').addEventListener('click', () => $('#imp').close());
+$('#impForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const from = [...document.querySelectorAll('#impList input:checked')].map(i => i.value);
+  try { const r = await api('POST', '/api/import', { from }); $('#imp').close(); msg('Đã nhập ' + r.added + ' kết nối. Hãy kiểm tra lại quyền và bấm "Thử kết nối".', 'ok'); await load(); }
+  catch (err) { msg(err.message, 'bad'); }
+});
+
+async function load() {
+  try { state = await api('GET', '/api/state'); state.systems = state.systems || []; state.status = state.status || {}; render(); }
+  catch (err) { msg(err.message, 'bad'); }
+}
+
+// --- Dự án ---
+const typeNames = { DEVC:'Package', DDLS:'CDS view', BDEF:'Behavior definition', DDLX:'Metadata extension', DCLS:'Access control', SRVD:'Service definition', SRVB:'Service binding', SRVC:'Consumption model', SAJC:'Job catalog entry', SAJT:'Job template', HTTP:'HTTP service', SIA1:'Business catalog', SIA6:'IAM app', SCO1:'Communication scenario', SCO3:'Outbound service', CLAS:'Class', INTF:'Interface', PROG:'Program', FUGR:'Function group', DTEL:'Data element', DOMA:'Domain', TABL:'Bảng, structure', MSAG:'Message class', APLO:'Application log' };
+const skipWhy = { local:'Package cục bộ ($), không kiểm tra.', ignored:'Package này được bỏ qua, không kiểm tra.', generated:'Object tự sinh, không kiểm tra.', exception:'Tên cũ được giữ nguyên.', off:'Quy tắc này đang tắt.', none:'Chưa có quy tắc cho loại này.' };
+const toolWords = { Read:'Đọc', Glob:'Tìm file', Grep:'Tìm trong file', Write:'Ghi' };
+const views = [['props','Đề xuất'],['name','Đặt tên'],['guide','Hướng dẫn'],['skill','Skill'],['tpl','Template'],['usage','Sử dụng'],['hist','Lịch sử']];
+let projects = [], pj = null, pjDir = '', scId = '', view = 'props', tryTimer = 0, trySeq = 0;
+let chat = { session:'', busy:false, ctl:null, files:[], decided:{}, total:null };
+const typeName = t => typeNames[t] || t;
+const plain = s => s.replace(/\*\*|`/g, '');
+const pq = o => '?' + new URLSearchParams({ dir: pjDir, ...o });
+const kb = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+
+function showTab(p) {
+  $('#paneP').hidden = !p; $('#paneC').hidden = p; $('#toolsC').hidden = p;
+  $('#tabP').setAttribute('aria-selected', p); $('#tabC').setAttribute('aria-selected', !p);
+  document.querySelector('main').classList.toggle('wide', p);
+  msg('');
+  if (p) loadProjects();
+}
+$('#tabC').addEventListener('click', () => showTab(false));
+$('#tabP').addEventListener('click', () => showTab(true));
+
+async function loadProjects() {
+  try { projects = await api('GET', '/api/projects'); } catch (err) { msg(err.message, 'bad'); return; }
+  if (!projects.some(p => p.dir === pjDir)) { pjDir = projects.length ? projects[0].dir : ''; resetChat(); }
+  $('#pjSel').replaceChildren(...projects.map(p => new Option(p.name, p.dir, false, p.dir === pjDir)));
+  $('#pjSel').hidden = !projects.length;
+  await loadProject();
+}
+async function loadProject() {
+  pj = null;
+  if (pjDir) { try { pj = await api('GET', '/api/project' + pq()); } catch (err) { msg(err.message, 'bad'); } }
+  renderProject();
+}
+async function change(method, path, done) {
+  try { await api(method, path); msg(done, 'ok'); } catch (err) { msg(err.message, 'bad'); }
+  await loadProject();
+}
+
+function renderSeg() {
+  const n = pj ? pj.proposals.length : 0;
+  $('#seg').replaceChildren(...views.map(([id, label]) => {
+    const b = el('button', { role: 'tab', 'aria-selected': id === view, onclick: () => { view = id; renderSeg(); if (id === 'usage') loadUsage(); } }, label);
+    if (id === 'props' && n) b.append(el('span', { class: 'n' }, String(n)));
+    return b;
+  }));
+  for (const d of document.querySelectorAll('[data-view]')) d.hidden = d.dataset.view !== view;
+}
+
+function renderProject() {
+  const on = !!pj;
+  $('#pjDrop').hidden = $('#pjReload').hidden = !on;
+  $('#pjDir').textContent = on ? pj.dir : '';
+  $('#pjProblem').textContent = on && pj.problem ? 'File quy tắc có lỗi: ' + pj.problem : '';
+  const pills = $('#pjPills'); pills.replaceChildren();
+  if (on && pj.status) pills.append(el('span', { class: 'pill ' + (pj.status === 'approved' ? 'ok' : 'warn') }, pj.status === 'approved' ? 'Đã duyệt' + (pj.approved ? ' ' + pj.approved.slice(0, 10).split('-').reverse().join('/') : '') : 'Chưa duyệt: chưa nhắc khi tạo object'));
+  if (on) pj.systems.forEach(s => pills.append(el('span', { class: 'pill' }, s)));
+  $('#pjBody').hidden = !on; $('#chat').hidden = !on;
+  $('#pjEmpty').hidden = on;
+  $('#pjEmpty').textContent = 'Chưa có dự án nào. Bấm "Thêm dự án" để chọn thư mục.';
+  if (!on) return;
+  $('#chatTitle').textContent = 'Claude · ' + pj.name;
+  renderSeg(); renderProposals(); renderChatCards();
+  if (pj.scopes.length) {
+    if (!pj.scopes.some(s => s.id === scId)) scId = pj.scopes[0].id;
+    $('#scSel').replaceChildren(...pj.scopes.map(s => new Option(s.title || s.id, s.id, false, s.id === scId)));
+    const ty = $('#tryTy'), keep = ty.value, types = [...new Set(pj.scopes.flatMap(s => s.rules.map(r => r.type)))];
+    ty.replaceChildren(...types.map(t => new Option(typeName(t) + ' (' + t + ')', t)));
+    ty.value = types.includes(keep) ? keep : types.includes('DDLS') ? 'DDLS' : types[0];
+    $('#tryPks').replaceChildren(...pj.scopes.flatMap(s => s.packages || []).map(p => new Option(p.replace('*', ''))));
+    renderRules(); tryName();
+  } else {
+    $('#ruleRows').replaceChildren(el('tr', {}, el('td', { colspan: 4, class: 'empty' }, 'Dự án chưa có quy tắc đặt tên. Nhờ Claude soạn ở khung chat.')));
+    $('#scInfo').textContent = ''; $('#excBox').replaceChildren(); $('#scSel').replaceChildren();
+  }
+  const open = new Set([...document.querySelectorAll('#guide details[open]')].map(d => d.dataset.id));
+  $('#guide').replaceChildren(...(pj.guidance.length ? pj.guidance.map(g => {
+    const id = g.file + '/' + g.title, d = el('details', { 'data-id': id }, el('summary', {}, plain(g.title), el('span', { class: 'hint' }, g.file)));
+    let ul = null;
+    for (const i of g.items) {
+      if (i.kind === 'li' || i.kind === 'row') { if (!ul) d.append(ul = el('ul')); ul.append(el('li', {}, plain(i.text))); continue; }
+      ul = null; d.append(i.kind === 'code' ? el('pre', {}, i.text) : el('p', {}, plain(i.text)));
+    }
+    d.open = open.has(id); return d;
+  }) : [el('p', { class: 'hint' }, 'Chưa có rules.md hay docs.md.')]));
+  $('#skills').replaceChildren(...(pj.skills.length ? pj.skills.map(s => el('details', {}, el('summary', {}, el('b', { class: 'mono' }, s.name), el('span', { class: 'hint' }, s.description)), el('pre', {}, s.content))) : [el('p', { class: 'hint' }, 'Dự án chưa có skill riêng.')]));
+  $('#tpls').replaceChildren(...(pj.templates.length ? pj.templates.map(t => el('div', { class: 'prop done' }, el('div', {}, el('p', {}, el('b', { class: 'mono' }, t.name)), el('p', { class: 'hint' }, kb(t.size) + ' · cập nhật ' + t.modified + (t.old ? ' · ' + t.old + ' bản trước trong .old' : ''))))) : [el('p', { class: 'hint' }, 'Dự án chưa có template.')]));
+  $('#hist').replaceChildren(...(pj.history.length ? pj.history.map(h => el('li', {}, h)) : [el('li', {}, 'Chưa có thay đổi nào qua trang này.')]));
+}
+
+// One card per proposal, the same on the left and in the chat.
+function proposalCard(p) {
+  const scope = id => ((pj.scopes || []).find(s => s.id === id) || {}).title || id;
+  const rule = r => r.sameAs ? 'cùng tên với ' + typeName(r.sameAs) : (r.example || '') + '   ' + r.pattern;
+  const what = [];
+  if (p.naming) {
+    what.push(el('p', { class: 'hint' }, 'Đặt tên ' + typeName(p.naming.type) + ' · ' + scope(p.naming.scope)));
+    if (p.current) what.push(el('p', { class: 'mono bad' }, '− ' + rule(p.current)));
+    what.push(el('p', { class: 'mono ok' }, '+ ' + rule(p.naming)));
+    if (p.naming.note) what.push(el('p', { class: 'hint' }, p.naming.note));
+  }
+  if (p.exception) what.push(el('p', { class: 'hint' }, 'Giữ nguyên tên · ' + scope(p.exception.scope)), el('p', { class: 'mono ok' }, '+ ' + p.exception.name));
+  if (p.text) {
+    what.push(el('p', { class: 'hint' }, p.text.file + (p.text.section && !p.text.old ? ' · ' + p.text.section : '')));
+    if (p.text.old) what.push(el('p', { class: 'bad' }, '− ' + p.text.old));
+    if (p.text.new) what.push(el('p', { class: 'ok' }, '+ ' + p.text.new));
+  }
+  if (p.skill) what.push(el('p', { class: 'hint' }, 'Skill ' + p.skill.name + (p.replaces ? ' · thay skill đang có' : ' · skill mới')), el('details', {}, el('summary', {}, 'Xem nội dung'), el('pre', {}, p.skill.content)));
+  if (p.template) {
+    what.push(el('p', { class: 'hint' }, 'Template ' + p.template.name + (p.replaces ? ' · thay file đang có (bản cũ giữ trong .old)' : ' · file mới')));
+    what.push(p.template.copyFrom ? el('p', { class: 'ok' }, '+ Sao chép từ ' + p.template.copyFrom + (p.size ? ' (' + kb(p.size) + ')' : '')) : el('details', {}, el('summary', {}, 'Xem nội dung'), el('pre', {}, p.template.content)));
+  }
+  if (p.reason) what.push(el('p', { class: 'hint' }, 'Lý do: ' + p.reason));
+  if (p.problem) what.push(el('p', { class: 'bad' }, 'Không áp dụng được: ' + p.problem));
+  const decide = yes => async e => {
+    e.target.disabled = true;
+    try { await api('POST', '/api/project/proposal' + pq({ id: p.id, hash: p.hash, accept: yes })); chat.decided[p.id] = yes ? 'Đã duyệt' : 'Đã từ chối'; msg(yes ? 'Đã duyệt: ' + p.title + '.' : 'Đã từ chối: ' + p.title + '.', 'ok'); }
+    catch (err) { msg(err.message, 'bad'); }
+    await loadProject();
+  };
+  const ok = el('button', { class: 'primary', onclick: decide(true) }, 'Duyệt'); if (p.problem) ok.disabled = true;
+  return el('div', { class: 'prop' }, el('div', {}, el('p', {}, el('b', {}, p.title || p.id)), what), el('div', { class: 'actions' }, ok, el('button', { onclick: decide(false) }, 'Từ chối')));
+}
+function renderProposals() {
+  $('#props').replaceChildren(...(pj.proposals.length ? pj.proposals.map(proposalCard) : [el('p', { class: 'hint' }, 'Không có đề xuất nào. Nói với Claude ở khung chat để thêm hoặc sửa quy tắc, skill, template.')]));
+}
+// Proposal cards in the chat follow the files: decided ones say so.
+function renderChatCards() {
+  for (const slot of document.querySelectorAll('#chatLog [data-pid]')) {
+    const p = pj.proposals.find(x => x.id === slot.dataset.pid);
+    if (p) { slot.replaceChildren(proposalCard(p)); continue; }
+    if (!slot.dataset.closed) { slot.dataset.closed = 1; slot.replaceChildren(el('div', { class: 'step' }, '✓ ' + (chat.decided[slot.dataset.pid] || 'Đã xử lý') + ': ' + (slot.dataset.title || slot.dataset.pid))); }
+  }
+}
+
+function renderRules() {
+  const s = pj.scopes.find(x => x.id === scId);
+  $('#scInfo').textContent = 'Package: ' + (s.packages || []).join(', ') + (s.default ? ', và mọi package chưa có bộ riêng' : '');
+  $('#ruleRows').replaceChildren(...s.rules.map(r => el('tr', { class: r.off ? 'off' : '' },
+    el('td', {}, el('button', { class: 'switch' + (r.off ? '' : ' on'), 'aria-label': typeName(r.type) + ': ' + (r.off ? 'đang tắt' : 'đang bật'), onclick: e => { e.target.disabled = true; change('POST', '/api/project/rule' + pq({ scope: s.id, type: r.type, on: !!r.off }), (r.off ? 'Đã bật' : 'Đã tắt') + ' quy tắc ' + typeName(r.type) + '.'); } }, r.off ? 'Tắt' : 'Bật')),
+    el('td', {}, typeName(r.type), el('small', {}, r.type)),
+    el('td', {}, r.sameAs ? 'Cùng tên với ' + typeName(r.sameAs) : el('span', { class: 'mono', title: r.pattern }, r.example || r.pattern), r.note ? el('small', {}, r.note) : null),
+    el('td', { class: 'hint' }, r.source || ''))));
+  const box = $('#excBox'); box.replaceChildren();
+  if (s.exceptions && s.exceptions.length) box.append(el('details', {}, el('summary', {}, 'Tên cũ được giữ nguyên', el('span', { class: 'hint' }, s.exceptions.length + ' object')), el('ul', { class: 'mono' }, s.exceptions.map(x => el('li', {}, x)))));
+}
+
+async function tryName() {
+  const out = $('#tryRes'), seq = ++trySeq, name = $('#tryNm').value.trim();
+  const say = (c, t, h) => { out.className = 'res ' + c; out.replaceChildren(t + ' ', el('span', { class: 'hint' }, h || '')); };
+  if (!name) { say('', '', 'Nhập tên để kiểm tra theo quy tắc của package.'); return; }
+  try {
+    const v = await api('GET', '/api/project/check' + pq({ package: $('#tryPk').value, type: $('#tryTy').value, name }));
+    if (seq !== trySeq) return;
+    if (v.result === 'ok') say('ok', 'Đúng quy tắc.', v.title);
+    else if (v.result === 'bad') say('bad', 'Sai quy tắc.', 'Tên mẫu: ' + (v.example || '') + ' · ' + (v.title || ''));
+    else say('', skipWhy[v.why] || 'Không kiểm tra.', v.title);
+  } catch (err) { if (seq === trySeq) say('bad', err.message); }
+}
+for (const i of ['#tryPk', '#tryTy', '#tryNm']) $(i).addEventListener('input', () => { clearTimeout(tryTimer); tryTimer = setTimeout(tryName, 200); });
+$('#scSel').addEventListener('change', e => { scId = e.target.value; renderRules(); });
+$('#pjSel').addEventListener('change', e => { if (chat.busy) { e.target.value = pjDir; msg('Claude đang trả lời: bấm Dừng trước khi đổi dự án.', 'warn'); return; } pjDir = e.target.value; msg(''); resetChat(); loadProject(); });
+$('#pjReload').addEventListener('click', () => { msg(''); loadProjects(); });
+$('#pjAdd').addEventListener('click', () => { $('#pjForm').reset(); $('#pjErr').textContent = ''; $('#pjDlg').showModal(); });
+$('#pjCancel').addEventListener('click', () => $('#pjDlg').close());
+$('#pjForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  try { const r = await api('POST', '/api/projects?' + new URLSearchParams({ dir: ev.target.elements.dir.value })); if (r.dir !== pjDir) resetChat(); pjDir = r.dir; $('#pjDlg').close(); await loadProjects(); }
+  catch (err) { $('#pjErr').textContent = err.message; }
+});
+$('#pjDrop').addEventListener('click', async () => {
+  if (!confirm('Bỏ ' + pj.name + ' khỏi danh sách? File quy tắc trong thư mục dự án vẫn giữ nguyên.')) return;
+  try { await api('DELETE', '/api/projects' + pq()); msg('Đã bỏ khỏi danh sách.'); } catch (err) { msg(err.message, 'bad'); }
+  await loadProjects();
+});
+
+// --- Sử dụng ---
+const nf = new Intl.NumberFormat('vi-VN');
+const dec = (n, d) => n.toLocaleString('vi-VN', { maximumFractionDigits: d });
+const tok = n => n >= 1e9 ? dec(n / 1e9, 2) + ' tỷ' : n >= 1e6 ? dec(n / 1e6, 1) + ' triệu' : n >= 1e4 ? dec(Math.round(n / 1e3), 0) + ' nghìn' : nf.format(n);
+const usd = c => '~$' + (c >= 100 ? dec(Math.round(c), 0) : c >= 1 ? dec(c, 2) : dec(c, 4));
+const allTok = s => s.in + s.out + s.cacheRead + s.cacheWrite;
+const modelName = m => { const x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec(m || ''); return x ? x[1][0].toUpperCase() + x[1].slice(1) + ' ' + x[2] + (x[3] ? '.' + x[3] : '') : (m || '?'); };
+let usSeq = 0;
+async function loadUsage() {
+  if (!pjDir) return;
+  const seq = ++usSeq, box = $('#usBody');
+  box.replaceChildren(el('p', { class: 'hint working' }, 'Đang đọc lịch sử các phiên'));
+  let u;
+  try { u = await api('GET', '/api/project/usage' + pq({ days: $('#usDays').value })); } catch (err) { if (seq === usSeq) box.replaceChildren(el('p', { class: 'bad' }, err.message)); return; }
+  if (seq !== usSeq) return;
+  if (!u.sessionCount) { box.replaceChildren(el('p', { class: 'hint' }, 'Chưa có phiên Claude nào trong khoảng này.')); return; }
+  const T = u.total, card = (v, l) => el('div', { class: 'cardn' }, el('b', {}, v), el('span', {}, l));
+  const cards = el('div', { class: 'cards' }, card(tok(allTok(T)), 'token tổng'), card(tok(T.out), 'token đầu ra'), card(tok(T.cacheRead), 'token đọc từ cache'), card(usd(T.cost), 'chi phí ước tính'), card(String(u.sessionCount), 'phiên'));
+  const row = (cells, cls) => el('tr', {}, cells.map((c, i) => el('td', { class: i && cls ? 'num' : '' }, c)));
+  const head = cols => el('thead', {}, el('tr', {}, cols.map((c, i) => el('th', { class: i ? 'num' : '' }, c))));
+  const models = el('div', { class: 'scroll' }, el('table', {}, head(['Model', 'Vào', 'Ra', 'Đọc cache', 'Ghi cache', 'Chi phí']),
+    el('tbody', {}, u.models.map(m => row([modelName(m.model), tok(m.in), tok(m.out), tok(m.cacheRead), tok(m.cacheWrite), m.unpriced ? 'chưa có giá' : usd(m.cost)], true)))));
+  const max = Math.max(...u.byDay.map(d => d.cost), 1e-9);
+  const days = el('div', { class: 'bars' }, u.byDay.slice(-31).flatMap(d => [el('span', { class: 'hint' }, d.day.slice(5).split('-').reverse().join('/')), el('div', {}, el('div', { class: 'bar', style: 'width:' + (100 * d.cost / max).toFixed(1) + '%', title: tok(allTok(d)) + ' token' })), el('span', { class: 'num' }, usd(d.cost))]));
+  const sessions = el('div', { class: 'scroll' }, el('table', {}, head(['Phiên', 'Lần cuối', 'Token', 'Chi phí']),
+    el('tbody', {}, u.sessions.map(s => el('tr', {}, el('td', {}, s.title || s.id.slice(0, 8), el('small', {}, s.source + ' · ' + s.models.map(modelName).join(', '))), el('td', { class: 'num' }, s.last.slice(5).replace(/^(\d\d)-(\d\d)/, '$2/$1')), el('td', { class: 'num' }, tok(allTok(s))), el('td', { class: 'num' }, usd(s.cost)))))));
+  box.replaceChildren(cards, el('h2', {}, 'Theo model'), models, el('h2', { style: 'margin-top:18px' }, 'Theo ngày'), days, el('h2', { style: 'margin-top:18px' }, 'Theo phiên'), sessions,
+    el('p', { class: 'hint' }, 'Tính lúc ' + u.scanned + ' từ ' + u.files + ' file lịch sử' + (u.sessionCount > u.sessions.length ? '; bảng chỉ hiện ' + u.sessions.length + ' phiên gần nhất.' : '.')));
+}
+$('#usDays').addEventListener('change', loadUsage);
+$('#usReload').addEventListener('click', loadUsage);
+
+// --- Khung chat ---
+const log = () => $('#chatLog');
+const say = (cls, text) => { const b = el('div', { class: cls }, text); log().append(b); log().scrollTop = log().scrollHeight; return b; };
+function resetChat() {
+  if (chat.ctl) chat.ctl.abort();
+  chat = { session:'', busy:false, ctl:null, files:[], decided:{}, total:null };
+  $('#chatUsage').hidden = true;
+  $('#chatLog').replaceChildren(el('div', { class: 'bubble ai' }, 'Chào bạn. Mình giúp thêm hoặc sửa quy tắc, lưu ý, skill và template của dự án này. Mỗi thay đổi mình soạn thành đề xuất để bạn duyệt.'));
+  renderFiles(); setBusy(false);
+}
+function setBusy(b) {
+  chat.busy = b;
+  $('#chatSend').textContent = b ? 'Dừng' : 'Gửi';
+  $('#chatSend').className = b ? 'danger' : 'primary';
+  for (const x of document.querySelectorAll('#chatQuick button, #chatAttach, #chatNew, #chatModel')) x.disabled = b;
+}
+function renderFiles() {
+  $('#chatFiles').replaceChildren(...chat.files.map((f, i) => el('span', { class: 'chip', title: f.text || f.path }, '📎 ' + f.name, el('button', { 'aria-label': 'Bỏ ' + f.name, onclick: () => { chat.files.splice(i, 1); renderFiles(); } }, '×'))));
+}
+$('#chatAttach').addEventListener('click', () => $('#chatFile').click());
+$('#chatFile').addEventListener('change', async e => {
+  for (const f of e.target.files) {
+    const line = say('step working', 'Đang tải ' + f.name);
+    try {
+      const r = await fetch('/api/project/upload' + pq({ name: f.name }), { method: 'POST', headers: { 'X-Hub-Key': key }, body: f });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Lỗi ' + r.status);
+      chat.files.push({ name: f.name, path: d.path, text: d.text });
+      line.className = 'step'; line.textContent = '✓ Đã lưu ' + d.path + (d.text ? ' (kèm bản chữ cho Claude đọc)' : '') + (d.warning ? ' · ' + d.warning : '');
+    } catch (err) { line.className = 'step bad'; line.textContent = '✗ ' + f.name + ': ' + err.message; }
+  }
+  e.target.value = ''; renderFiles();
+});
+$('#chatNew').addEventListener('click', () => { if (!chat.busy) resetChat(); });
+$('#chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chatSend').click(); } });
+$('#chatSend').addEventListener('click', () => { if (chat.busy) { if (chat.ctl) chat.ctl.abort(); } else sendChat($('#chatIn').value); });
+const quick = [['Lấy quy tắc từ file đính kèm', 'Đọc file đính kèm và so với bộ quy tắc hiện có. Đề xuất các quy tắc còn thiếu hoặc khác, mỗi quy tắc một đề xuất.'], ['Soạn skill viết BD/DD', 'Soạn một skill cho việc viết BD/DD của dự án này, dựa trên docs.md và các file BD/DD đang có.'], ['Bộ quy tắc đang có những gì?', 'Tóm tắt ngắn bộ quy tắc, skill và template hiện có của dự án.']];
+$('#chatQuick').replaceChildren(...quick.map(([label, text]) => el('button', { onclick: () => { if (!chat.busy) sendChat(text); } }, label)));
+
+async function sendChat(text) {
+  text = text.trim();
+  if (!text || chat.busy || !pj) return;
+  const files = chat.files.map(f => f.text ? f.path + ' (đọc bản chữ ' + f.text + ')' : f.path);
+  const message = files.length ? text + '\n\nFile đính kèm:\n' + files.map(f => '- ' + f).join('\n') : text;
+  say('bubble me', text + (files.length ? '\n📎 ' + chat.files.map(f => f.name).join(', ') : ''));
+  $('#chatIn').value = ''; chat.files = []; renderFiles();
+  const before = new Set(pj.proposals.map(p => p.id));
+  const dir = pjDir;
+  chat.ctl = new AbortController(); setBusy(true);
+  let wait = say('step working', 'Claude đang làm');
+  try {
+    const r = await fetch('/api/project/chat' + pq(), { method: 'POST', signal: chat.ctl.signal, headers: { 'X-Hub-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, session: chat.session, model: $('#chatModel').value }) });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'Lỗi ' + r.status); }
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const e = JSON.parse(line);
+        if (e.t === 'session') { chat.session = e.text; continue; }
+        if (wait) { wait.remove(); wait = null; }
+        if (e.t === 'text') say('bubble ai', plain(e.text));
+        else if (e.t === 'tool') say('step', '· ' + (toolWords[e.name] || e.name) + ' ' + (e.text || ''));
+        else if (e.t === 'denied') say('step bad', e.text === 'denied' ? '✗ Không được phép: ' + (e.name || '') : '✗ ' + (e.name || '') + ': ' + (e.text || 'lỗi'));
+        else if (e.t === 'guard') say('step bad', '✗ Claude đã đổi file ngoài đề xuất; trang đã trả lại như cũ: ' + e.files.join(', '));
+        else if (e.t === 'error') say('step bad', '✗ ' + (e.text === 'stopped' ? 'Đã dừng.' : e.text));
+        else if (e.t === 'done' && e.usage) {
+          // A resumed session reports what it has used so far, not this turn alone.
+          const keys = ['in', 'out', 'cacheRead', 'cacheWrite', 'cost'], cum = e.usage, prev = chat.total;
+          const same = prev && prev.session === chat.session && keys.every(k => (cum[k] || 0) >= prev[k]);
+          const turn = {};
+          for (const k of keys) turn[k] = (cum[k] || 0) - (same ? prev[k] : 0);
+          const names = (e.model || '').split(', ').filter(Boolean).map(modelName).join(', ');
+          say('step', '✓ ' + names + ' · vào ' + tok(turn.in) + ' · ra ' + tok(turn.out) + ' · cache đọc ' + tok(turn.cacheRead) + ' · cache ghi ' + tok(turn.cacheWrite) + ' · ' + usd(turn.cost));
+          const n = (prev ? prev.n : 0) + 1;
+          chat.total = { session: chat.session, n };
+          for (const k of keys) chat.total[k] = (cum[k] || 0) + (same || !prev ? 0 : prev[k]);
+          $('#chatUsage').hidden = false;
+          $('#chatUsage').textContent = 'Cuộc này: ' + chat.total.n + ' lượt · ' + tok(allTok(chat.total)) + ' token · ' + usd(chat.total.cost) + ' (ước tính theo giá API)';
+        }
+      }
+    }
+  } catch (err) {
+    if (wait) { wait.remove(); wait = null; }
+    say('step bad', err.name === 'AbortError' ? '✗ Đã dừng.' : '✗ ' + err.message);
+  } finally {
+    if (wait) wait.remove();
+    chat.ctl = null; setBusy(false);
+    if (dir === pjDir) {
+      await loadProject();
+      for (const p of (pj ? pj.proposals : []).filter(p => !before.has(p.id))) log().append(el('div', { 'data-pid': p.id, 'data-title': p.title || p.id }));
+      renderChatCards(); log().scrollTop = log().scrollHeight;
+    }
+  }
+}
+resetChat();
+
+if (!key) msg('Thiếu khóa truy cập trong địa chỉ: mở trang từ lệnh /sap manage trong Claude.', 'bad'); else load();
+</script>
+</body>
+</html>

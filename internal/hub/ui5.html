@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý SAP</title>
+<script>
+// The page's settings are read before UI5 starts, which takes its theme and
+// language from window["sap-ui-config"]. They live in the hub (shared by every
+// address of this page) and are cached here for the next start.
+(function () {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('sapHubSettings') || '{}'); } catch (e) {}
+  const lang = ['vi', 'en', 'ja'].includes(s.lang) ? s.lang : 'vi';
+  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  const THEMES = { auto: [dark ? 'sap_horizon_dark' : 'sap_horizon', true], joule: ['sap_horizon', true], joule_dark: ['sap_horizon_dark', true],
+    horizon: ['sap_horizon', false], horizon_dark: ['sap_horizon_dark', false], hcb: ['sap_horizon_hcb', false], hcw: ['sap_horizon_hcw', false] };
+  const theme = THEMES[s.theme] ? s.theme : 'auto';
+  window.HUB_SETTINGS = { lang, theme };
+  window['sap-ui-config'] = { theme: THEMES[theme][0], language: lang };
+  document.documentElement.lang = lang;
+  if (THEMES[theme][1]) document.documentElement.classList.add('hubPurple');
+})();
+</script>
+<script id="sap-ui-bootstrap"
+  src="https://sdk.openui5.org/1.148.12/resources/sap-ui-core.js"
+  data-sap-ui-libs="sap.m,sap.f,sap.ui.layout"
+  data-sap-ui-async="true"
+  data-sap-ui-compat-version="edge"></script>
+<style>
+  /* Joule-like purple over SAP Horizon */
+  html.hubPurple { --sapBrandColor:#6c3cf4; --sapHighlightColor:#6c3cf4; --sapSelectedColor:#6c3cf4; --sapActiveColor:#6c3cf4; --sapLinkColor:#6c3cf4; --sapLink_Hover_Color:#5427d8;
+    --sapButton_Emphasized_Background:#6c3cf4; --sapButton_Emphasized_BorderColor:#6c3cf4; --sapButton_Emphasized_Hover_Background:#5a2fe0; --sapButton_Emphasized_Hover_BorderColor:#5a2fe0; --sapButton_Emphasized_Active_Background:#4b22c7;
+    --sapButton_Selected_Background:#efe9ff; --sapButton_Selected_TextColor:#5427d8; --sapButton_Selected_BorderColor:#6c3cf4;
+    --sapButton_Track_Selected_Background:#6c3cf4; --sapButton_Handle_Selected_BorderColor:#6c3cf4; --sapButton_Handle_Selected_TextColor:#6c3cf4;
+    --sapList_SelectionBackgroundColor:#efe9ff; --sapContent_FocusColor:#6c3cf4; --sapField_Focus_BorderColor:#6c3cf4; }
+  html, body { height:100%; margin:0; }
+  html.hubPurple .hubBar.sapMBar, html.hubPurple .hubBar.sapMIBar {  background:linear-gradient(110deg,#1b0b4b 0%,#3a17a6 45%,#7330f0 78%,#b04cf0 100%) !important; box-shadow:0 2px 12px rgba(60,20,160,.25); }
+  html.hubPurple .hubBar .sapMTitle, html.hubPurple .hubBar .sapMText, html.hubPurple .hubBar .sapMLabel {  color:#fff !important; }
+  html.hubPurple .hubBar .sapMBtnInner {  background:rgba(255,255,255,.14) !important; border-color:rgba(255,255,255,.4) !important; color:#fff !important; }
+  html.hubPurple .hubBar .sapMBtnInner .sapUiIcon, html.hubPurple .hubBar .sapMBtnInner .sapMBtnContent {  color:#fff !important; }
+  html.hubPurple .hubBar .hubAdd .sapMBtnInner {  background:#fff !important; }
+  html.hubPurple .hubBar .hubAdd .sapMBtnInner .sapMBtnContent, html.hubPurple .hubBar .hubAdd .sapMBtnInner .sapUiIcon {  color:#4b1fd1 !important; }
+  .hubSpark { color:#d9c7ff; font-size:1.25rem; margin-right:.25rem; }
+  .hubKp.ok::before { content:"● "; color:#7cf0a6; } .hubKp.warn::before { content:"● "; color:#ffcf70; }
+  .hubGroupTitle { margin:1rem 0 .5rem; }
+  .hubCards { display:flex; flex-wrap:wrap; gap:1rem; }
+  .hubCard { width:24rem; max-width:100%; }
+  .hubCard.cloud .sapFCard { border-top:3px solid #6c3cf4; }
+  .hubCard.onprem .sapFCard { border-top:3px solid #2f6fdc; }
+  .hubCard.bad .sapFCard { box-shadow:0 0 0 2px var(--sapNegativeColor); }
+  .hubCard.off { opacity:.65; }
+  .hubChips .sapMObjStatus { margin:0 .25rem .25rem 0; }
+  .hubMono, .hubMono .sapMText { font-family:"72Mono", Consolas, monospace !important; }
+  .hubPre { white-space:pre-wrap; font-family:"72Mono", Consolas, monospace; font-size:.8125rem; background:var(--sapList_Background); border:1px solid var(--sapList_BorderColor); border-radius:.5rem; padding:.5rem; }
+  .hubChatLog { display:flex; flex-direction:column; gap:.5rem; padding:.5rem; }
+  .hubMsg { max-width:92%; padding:.5rem .75rem; border-radius:.75rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .hubMsg.me { align-self:flex-end; color:var(--sapButton_Emphasized_TextColor); background:var(--sapButton_Emphasized_Background); border-bottom-right-radius:.2rem; }
+  html.hubPurple .hubMsg.me { align-self:flex-end; color:#fff; background:linear-gradient(135deg,#6c3cf4,#a44cf6); border-bottom-right-radius:.2rem; }
+  .hubMsg.ai { align-self:flex-start; background:var(--sapList_Background); border:1px solid var(--sapList_BorderColor); border-bottom-left-radius:.2rem; }
+  .hubStep { align-self:flex-start; font-family:"72Mono", Consolas, monospace; font-size:.75rem; color:var(--sapContent_LabelColor); }
+  .hubStep.bad { color:var(--sapNegativeColor); }
+  html.hubPurple .hubChatHead.sapMBar, html.hubPurple .hubChatHead.sapMIBar {  background:linear-gradient(110deg,#2a1180,#7330f0) !important; }
+  html.hubPurple .hubChatHead .sapMTitle {  color:#fff !important; }
+  html.hubPurple .hubChatHead .sapMBtnInner {  background:rgba(255,255,255,.14) !important; border-color:rgba(255,255,255,.4) !important; }
+  html.hubPurple .hubChatHead .sapMBtnInner .sapMBtnContent, html.hubPurple .hubChatHead .sapMBtnInner .sapUiIcon {  color:#fff !important; }
+  .hubSide { width:28rem; flex:none; }
+  .hubMain { flex:1; min-width:0; }
+  @media (max-width:1100px) { .hubSide { width:100%; } .hubSplit { flex-direction:column !important; } }
+  html.hubPurple .hubBar2 {  display:flex; align-items:center; gap:.5rem; }
+  .hubFail { font:14px system-ui, sans-serif; padding:2rem; max-width:40rem; }
+</style>
+</head>
+<body class="sapUiBody" id="content">
+<div class="hubFail" id="fallback" hidden>
+  <h2>Không tải được giao diện SAP UI5</h2>
+  <p>Trang này lấy thư viện OpenUI5 từ <code>sdk.openui5.org</code>; máy không ra được địa chỉ đó (mất mạng, proxy công ty chặn).</p>
+  <p><a id="classicLink" href="/classic">Mở giao diện đơn giản</a> – cùng chức năng, không cần mạng.</p>
+</div>
+<script>
+// Texts of the page: the Vietnamese text is the key, then English and Japanese.
+const I18N = {
+  'Thiếu khóa truy cập: mở lại trang từ /sap-connect:sap manage.': ['Missing access key: open the page again with /sap-connect:sap manage.', 'アクセスキーがありません。/sap-connect:sap manage からページを開き直してください。'],
+  'Lỗi ': ['Error ', 'エラー '],
+  'Hệ thống cũ (ECC)': ['Legacy system (ECC)', '旧システム (ECC)'],
+  'Không rõ': ['Unknown', '不明'],
+  'SSO trình duyệt': ['Browser SSO', 'ブラウザー SSO'],
+  'Bảng, structure': ['Table, structure', 'テーブル、構造'],
+  ' tỷ': [' bn', ' 億'],
+  ' triệu': [' M', ' 百万'],
+  ' nghìn': [' K', ' 千'],
+  'KeePassXC đang khóa.': ['KeePassXC is locked.', 'KeePassXC がロックされています。'],
+  'Mở KeePassXC, nhập mật khẩu để mở khóa, rồi bấm Thử lại.': ['Open KeePassXC, enter its password to unlock it, then press Retry.', 'KeePassXC を開いてパスワードでロックを解除し、「再試行」を押してください。'],
+  'KeePassXC từ chối cho truy cập mật khẩu.': ['KeePassXC refused access to the password.', 'KeePassXC がパスワードへのアクセスを拒否しました。'],
+  'Thử lại và bấm Allow khi KeePassXC hỏi (đừng tích Remember).': ['Retry and press Allow when KeePassXC asks (do not tick Remember).', '再試行し、KeePassXC の確認で Allow を押してください (Remember にはチェックしないでください)。'],
+  'Không liên lạc được với KeePassXC.': ['KeePassXC cannot be reached.', 'KeePassXC に接続できません。'],
+  'Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh sca-m keepassxc pair.': ['Open KeePassXC, turn on Browser Integration and retry. If it is not paired yet, run sca-m keepassxc pair.', 'KeePassXC を開いて Browser Integration を有効にし、再試行してください。未ペアリングの場合は sca-m keepassxc pair を実行してください。'],
+  'KeePassXC không có mục đăng nhập cho hệ thống này.': ['KeePassXC has no login entry for this system.', 'KeePassXC にこのシステムのログイン項目がありません。'],
+  'Thêm mục trong KeePassXC với URL là URL ADT của hệ thống, rồi thử lại.': ['Add an entry in KeePassXC whose URL is the system\'s ADT URL, then retry.', 'URL にシステムの ADT URL を設定した項目を KeePassXC に追加し、再試行してください。'],
+  'SAP từ chối đăng nhập.': ['SAP refused the logon.', 'SAP がログオンを拒否しました。'],
+  'Kiểm tra user và mật khẩu trong KeePassXC. Plugin không tự thử lại để tránh khóa tài khoản SAP.': ['Check the user and password in KeePassXC. The plugin does not retry by itself, so the SAP user is not locked.', 'KeePassXC のユーザーとパスワードを確認してください。SAP ユーザーがロックされないよう、プラグインは自動で再試行しません。'],
+  'SAP không cho phép thao tác này với user hiện tại.': ['SAP does not allow this for the current user.', '現在のユーザーにはこの操作が許可されていません。'],
+  'Kiểm tra quyền (role) của user trên hệ thống SAP.': ['Check the user\'s roles on the SAP system.', 'SAP システム上のユーザーのロールを確認してください。'],
+  'Không kết nối được tới máy chủ SAP.': ['The SAP server cannot be reached.', 'SAP サーバーに接続できません。'],
+  'Kiểm tra mạng, VPN và URL ADT của hệ thống, rồi thử lại.': ['Check the network, the VPN and the system\'s ADT URL, then retry.', 'ネットワーク、VPN、ADT URL を確認して再試行してください。'],
+  'Lỗi chứng chỉ TLS của máy chủ SAP.': ['The SAP server\'s TLS certificate was refused.', 'SAP サーバーの TLS 証明書エラーです。'],
+  'Kiểm tra URL. Với hệ thống nội bộ dùng chứng chỉ tự ký, bật "Bỏ qua kiểm tra chứng chỉ TLS" trong phần Sửa.': ['Check the URL. For an internal system with a self-signed certificate, turn on "Skip the TLS certificate check" under Edit.', 'URL を確認してください。自己署名証明書の社内システムでは、編集で「TLS 証明書の検証をスキップ」を有効にしてください。'],
+  'Lỗi không rõ': ['Unknown error', '不明なエラー'],
+  'Thử lại': ['Retry', '再試行'],
+  'Có lỗi': ['Error', 'エラー'],
+  'Nhập từ cấu hình Claude': ['Import from Claude settings', 'Claude 設定から取り込み'],
+  'Thêm hệ thống': ['Add system', 'システムを追加'],
+  'Kết nối': ['Connections', '接続'],
+  'Dự án': ['Projects', 'プロジェクト'],
+  'Quản lý SAP': ['SAP Manager', 'SAP 管理'],
+  'Thiếu khóa truy cập trong địa chỉ: mở trang từ lệnh /sap-connect:sap manage trong Claude.': ['The address has no access key: open the page with /sap-connect:sap manage in Claude.', 'アドレスにアクセスキーがありません。Claude で /sap-connect:sap manage を実行して開いてください。'],
+  'Danh sách lưu tại ': ['The list is kept in ', '一覧の保存先: '],
+  '. Không có mật khẩu nào được lưu ở đây: mật khẩu lấy từ KeePassXC khi cần.': ['. No password is kept there: passwords come from KeePassXC when needed.', '。パスワードはここに保存されず、必要なときに KeePassXC から取得します。'],
+  '. Không có mật khẩu nào được lưu ở đây: mật khẩu lấy từ KeePassXC hoặc Windows Credential Manager khi cần.': ['. No password is kept there: passwords come from KeePassXC or the Windows Credential Manager when needed.', '。パスワードはここに保存されず、必要なときに KeePassXC または Windows 資格情報マネージャーから取得します。'],
+  'Mật khẩu (Windows)': ['Password (Windows)', 'パスワード (Windows)'],
+  'Lưu vào Windows Credential Manager, mã hóa theo tài khoản Windows của bạn. Không ghi vào danh sách, Claude không thấy. Để trống để giữ mật khẩu đã lưu.': ['Saved in the Windows Credential Manager, encrypted to your Windows account. Not written to the list; Claude never sees it. Leave empty to keep the saved password.', 'Windows 資格情報マネージャーに保存され、あなたの Windows アカウントで暗号化されます。一覧には書かれず、Claude には見えません。空欄なら保存済みのパスワードを保持します。'],
+  'đã lưu, để trống để giữ nguyên': ['saved; leave empty to keep it', '保存済み。空欄なら変更しません'],
+  'chưa lưu mật khẩu': ['no password saved', 'パスワード未保存'],
+  'Mật khẩu: đã lưu trong Windows': ['Password: saved in Windows', 'パスワード: Windows に保存済み'],
+  'Mật khẩu: chưa lưu (bấm Sửa để nhập)': ['Password: not saved (press Edit to enter it)', 'パスワード: 未保存 (編集で入力)'],
+  'Xóa mật khẩu đã lưu': ['Delete the saved password', '保存したパスワードを削除'],
+  'Đã xóa mật khẩu của ': ['Deleted the password of ', 'パスワードを削除しました: '],
+  'Đã lưu mật khẩu của ': ['Saved the password of ', 'パスワードを保存しました: '],
+  'Đã lưu hệ thống nhưng chưa lưu được mật khẩu: ': ['The system is saved, but the password was not: ', 'システムは保存しましたが、パスワードは保存できませんでした: '],
+  'Hệ thống dùng Windows Credential Manager cần nhập mật khẩu một lần.': ['A system on the Windows Credential Manager needs its password entered once.', 'Windows 資格情報マネージャーを使うシステムは、パスワードを一度入力する必要があります。'],
+  'Kiểm tra user và mật khẩu. Plugin không tự thử lại để tránh khóa tài khoản SAP; sửa mật khẩu bằng nút Sửa.': ['Check the user and password. The plugin does not retry by itself, so the SAP user is not locked; change the password with Edit.', 'ユーザーとパスワードを確認してください。SAP ユーザーがロックされないよう自動では再試行しません。パスワードは「編集」で変更できます。'],
+  'Chưa lưu mật khẩu cho hệ thống này.': ['No password is saved for this system.', 'このシステムのパスワードが保存されていません。'],
+  'Bấm Sửa, nhập mật khẩu vào ô Mật khẩu (Windows), rồi Lưu.': ['Press Edit, enter the password in Password (Windows), then Save.', '「編集」を押し、パスワード (Windows) に入力して保存してください。'],
+  'KeePassXC: đã ghép': ['KeePassXC: paired', 'KeePassXC: ペアリング済み'],
+  'KeePassXC: chưa ghép (chạy sca-m keepassxc pair)': ['KeePassXC: not paired (run sca-m keepassxc pair)', 'KeePassXC: 未ペアリング (sca-m keepassxc pair を実行)'],
+  'Chưa có hệ thống nào. Bấm "Thêm hệ thống" hoặc "Nhập từ cấu hình Claude".': ['No system yet. Press "Add system" or "Import from Claude settings".', 'システムがありません。「システムを追加」または「Claude 設定から取り込み」を押してください。'],
+  'Chỉ SAP GUI': ['SAP GUI only', 'SAP GUI のみ'],
+  'Chỉ đọc': ['Read only', '読み取り専用'],
+  'Ghi: mọi package': ['Writes: any package', '書き込み: 全パッケージ'],
+  'Ghi: ': ['Writes: ', '書き込み: '],
+  'Sửa object có transport': ['Edits transported objects', '移送対象オブジェクトを編集可'],
+  'Chặn SQL': ['SQL blocked', 'SQL ブロック'],
+  'Transport': ['Transport', '移送'],
+  ' dự án': [' projects', ' プロジェクト'],
+  'Mọi dự án': ['All projects', '全プロジェクト'],
+  'Kết nối được · ': ['Connected · ', '接続 OK · '],
+  'Lỗi · ': ['Error · ', 'エラー · '],
+  ' · xem chi tiết': [' · details', ' · 詳細'],
+  'Lần thử ': ['Test of ', ''],
+  ' bị lỗi': [' failed', ' の接続テストに失敗'],
+  'Chưa thử kết nối': ['Not tested yet', '未テスト'],
+  'Đang đăng nhập ': ['Logging on to ', 'ログオン中: '],
+  '. Nếu KeePassXC hỏi quyền, hãy bấm Allow.': ['. If KeePassXC asks, press Allow.', '。KeePassXC で確認されたら Allow を押してください。'],
+  ': kết nối được.': [': connected.', ': 接続できました。'],
+  'Không kết nối được ': ['Cannot connect to ', '接続できません: '],
+  'Thử kết nối': ['Test connection', '接続テスト'],
+  'Hoạt động': ['Active', '有効'],
+  'Đã bật ': ['Switched on ', '有効にしました: '],
+  'Đã tắt ': ['Switched off ', '無効にしました: '],
+  ': được ghi lại': [': writes allowed again', ': 書き込みを再許可'],
+  ': chỉ đọc': [': read only', ': 読み取り専用'],
+  'Sửa': ['Edit', '編集'],
+  'Xóa khỏi danh sách': ['Remove from the list', '一覧から削除'],
+  'Xóa kết nối ': ['Remove connection ', '接続を削除しますか: '],
+  '? Việc này chỉ xóa khỏi danh sách, không đụng tới SAP hay KeePassXC.': ['? Only the list changes; SAP and KeePassXC are not touched.', '一覧から削除するだけで、SAP や KeePassXC には影響しません。'],
+  'Đã xóa ': ['Removed ', '削除しました: '],
+  'Đang tắt': ['Off', '無効'],
+  'Đang bật': ['On', '有効'],
+  'https://… (để trống nếu chỉ dùng SAP GUI)': ['https://… (empty for SAP GUI only)', 'https://… (SAP GUI のみなら空欄)'],
+  'để trống nếu KeePassXC chỉ có một mục': ['empty when KeePassXC has one entry', 'KeePassXC の項目が 1 つなら空欄'],
+  'Bỏ qua kiểm tra chứng chỉ TLS': ['Skip the TLS certificate check', 'TLS 証明書の検証をスキップ'],
+  'Nhớ đăng nhập (giờ)': ['Keep the logon (hours)', 'ログオンを保持 (時間)'],
+  '0 = không nhớ; ví dụ 8 (tối đa 24)': ['0 = keep nothing; e.g. 8 (at most 24)', '0 = 保持しない、例: 8 (最大 24)'],
+  'Mật khẩu mã hóa bằng Windows (DPAPI), chỉ tài khoản Windows của bạn đọc được. Trong thời gian này không cần mở khóa KeePassXC; SAP từ chối thì xóa ngay.': ['The password is encrypted by Windows (DPAPI): only your Windows account can read it. Within this time KeePassXC need not be unlocked; a refusal by SAP drops it at once.', 'パスワードは Windows (DPAPI) で暗号化され、あなたの Windows アカウントだけが読めます。この間は KeePassXC のロック解除が不要です。SAP が拒否するとすぐ削除されます。'],
+  'Nhớ đăng nhập tới ': ['Logon kept until ', 'ログオン保持: '],
+  'Nhớ đăng nhập ': ['Keeps the logon ', 'ログオン保持 '],
+  ' giờ · chưa lưu': [' h · none kept yet', ' 時間 · 未保持'],
+  'Quên đăng nhập': ['Forget the logon', 'ログオンを破棄'],
+  'Đã quên đăng nhập của ': ['Logon forgotten: ', 'ログオンを破棄しました: '],
+  'Chặn câu SQL tự do': ['Block free SQL', '自由 SQL をブロック'],
+  'Cho dùng transport': ['Allow transports', '移送を許可'],
+  'Cho sửa object có transport': ['Allow edits of transported objects', '移送対象オブジェクトの編集を許可'],
+  'ZDEMO*, $TMP (để trống là mọi package)': ['ZDEMO*, $TMP (empty: any package)', 'ZDEMO*, $TMP (空欄: 全パッケージ)'],
+  'tên mục trong SAP Logon': ['entry name in SAP Logon', 'SAP Logon のエントリ名'],
+  'Tạm tắt hệ thống này': ['Switch this system off for now', 'このシステムを一時的に無効化'],
+  'Mỗi dòng một thư mục dự án; để trống là mọi dự án': ['One project folder per line; empty: all projects', '1 行に 1 つのプロジェクトフォルダー。空欄: 全プロジェクト'],
+  'Chọn từ hệ thống…': ['Pick from the system…', 'システムから選択…'],
+  'Hệ thống': ['System', 'システム'],
+  'Mã (dùng trong Claude)': ['ID (used in Claude)', 'ID (Claude で使用)'],
+  'Tên hiển thị': ['Display name', '表示名'],
+  'Loại hệ thống': ['System type', 'システム種別'],
+  'Client': ['Client', 'クライアント'],
+  'URL ADT': ['ADT URL', 'ADT URL'],
+  'Đăng nhập': ['Logon', 'ログオン'],
+  'Cách đăng nhập': ['Logon method', 'ログオン方法'],
+  'User SAP / email': ['SAP user / email', 'SAP ユーザー / メール'],
+  'Ngôn ngữ': ['Language', '言語'],
+  'File cookie': ['Cookie file', 'Cookie ファイル'],
+  'URL mục KeePassXC': ['KeePassXC entry URL', 'KeePassXC 項目の URL'],
+  'Quyền của Claude': ['What Claude may do', 'Claude の権限'],
+  'Package được ghi': ['Packages Claude may write', '書き込み可能パッケージ'],
+  'Khác': ['Other', 'その他'],
+  'Mục SAP Logon': ['SAP Logon entry', 'SAP Logon エントリ'],
+  'Ghi chú': ['Notes', 'メモ'],
+  'Chỉ dùng cho dự án': ['Only for projects', '使用するプロジェクト'],
+  'Sửa ': ['Edit ', '編集: '],
+  'Lưu': ['Save', '保存'],
+  'Đã lưu ': ['Saved ', '保存しました: '],
+  'Hủy': ['Cancel', 'キャンセル'],
+  'Tìm để xem package': ['Search to list packages', '検索してパッケージを表示'],
+  'Tìm package trên ': ['Search packages on ', 'パッケージを検索: '],
+  '. Lần đầu có thể cần bấm Allow trong KeePassXC.': ['. The first time, KeePassXC may ask you to press Allow.', '。初回は KeePassXC で Allow が必要な場合があります。'],
+  ' (còn nữa: thu hẹp mẫu tìm)': [' (more: narrow the search)', ' (続きあり: 検索条件を絞ってください)'],
+  '. Chọn để thêm, bỏ chọn để bớt.': ['. Select to add, clear to remove.', '。選択で追加、解除で削除します。'],
+  'Chọn package': ['Pick packages', 'パッケージを選択'],
+  'Dùng các package đã chọn': ['Use the selected packages', '選択したパッケージを使用'],
+  'Đóng': ['Close', '閉じる'],
+  'Không tìm thấy kết nối sca-m nào trong cấu hình Claude.': ['No sca-m connection found in the Claude settings.', 'Claude 設定に vsp 接続が見つかりません。'],
+  'đang để mật khẩu trong cấu hình: sẽ lấy từ KeePassXC': ['keeps a password in the settings: it will come from KeePassXC', '設定にパスワードがあります: KeePassXC から取得するよう変更します'],
+  'đã có': ['already listed', '登録済み'],
+  'Mật khẩu không được chép: kết nối nào đang dùng mật khẩu sẽ chuyển sang lấy từ KeePassXC.': ['Passwords are not copied: a connection with a password will take it from KeePassXC.', 'パスワードはコピーされません。パスワードを使う接続は KeePassXC から取得するように変わります。'],
+  'Nhập các mục đã chọn': ['Import the selected entries', '選択した項目を取り込み'],
+  'Đã nhập ': ['Imported ', '取り込みました: '],
+  ' kết nối. Hãy kiểm tra lại quyền và bấm "Thử kết nối".': [' connections. Check what Claude may do, then press "Test connection".', ' 件。権限を確認して「接続テスト」を押してください。'],
+  'Claude đang trả lời: bấm Dừng trước khi đổi dự án.': ['Claude is answering: press Stop before switching projects.', 'Claude が回答中です。プロジェクトを切り替える前に「停止」を押してください。'],
+  'Chưa có dự án nào. Bấm "Thêm dự án" để chọn thư mục.': ['No project yet. Press "Add project" to pick a folder.', 'プロジェクトがありません。「プロジェクトを追加」でフォルダーを選んでください。'],
+  'Tải lại': ['Reload', '再読み込み'],
+  'Thêm dự án': ['Add project', 'プロジェクトを追加'],
+  'Chọn thư mục…': ['Browse…', 'フォルダーを選択…'],
+  'Hộp thoại chọn thư mục đang mở trên Windows (có thể nằm sau cửa sổ này).': ['The folder dialog is open in Windows (it may be behind this window).', 'Windows でフォルダー選択ダイアログが開いています (このウィンドウの後ろにある場合があります)。'],
+  'Chọn thư mục dự án': ['Choose the project folder', 'プロジェクトフォルダーを選択'],
+  'Bỏ khỏi danh sách': ['Remove from the list', '一覧から外す'],
+  'Nhập tên để kiểm tra theo quy tắc của package.': ['Type a name to check it against the package\'s rules.', '名前を入力すると、パッケージのルールで確認します。'],
+  'Dùng': ['On', '使用'],
+  'Loại object': ['Object type', 'オブジェクト種別'],
+  'Tên mẫu': ['Example name', '名前の例'],
+  'Nguồn': ['Source', '出典'],
+  'Thử tên object': ['Try an object name', 'オブジェクト名を試す'],
+  'Package': ['Package', 'パッケージ'],
+  'Loại': ['Type', '種別'],
+  'Tên object': ['Object name', 'オブジェクト名'],
+  'Quy tắc đặt tên': ['Naming rules', '命名規則'],
+  'Áp dụng cho': ['Applies to', '適用範囲'],
+  '7 ngày': ['7 days', '7 日'],
+  '30 ngày': ['30 days', '30 日'],
+  'Tất cả': ['All', 'すべて'],
+  'Đề xuất': ['Proposals', '提案'],
+  'Đặt tên': ['Naming', '命名'],
+  'Hướng dẫn': ['Guidance', 'ガイド'],
+  'Skill': ['Skills', 'スキル'],
+  'Template': ['Templates', 'テンプレート'],
+  'Claude đọc các mục này khi làm việc trong dự án. Muốn sửa: nói với Claude ở khung chat.': ['Claude reads these while working in the project. To change them, tell Claude in the chat.', 'Claude はプロジェクト作業中にこれらを読みます。変更はチャットで Claude に依頼してください。'],
+  'Skill là cách làm một việc cụ thể, Claude tự dùng khi gặp việc đó. Nằm trong .claude\\skills của dự án.': ['A skill is how to do one task; Claude uses it when that task comes up. Kept in the project\'s .claude\\skills.', 'スキルは特定の作業の手順で、その作業時に Claude が使います。プロジェクトの .claude\\skills にあります。'],
+  'File mẫu Claude dùng khi tạo tài liệu hoặc code mới. Nằm trong .sap\\templates; bản bị thay được giữ trong .sap\\templates\\.old.': ['Files Claude starts from when it creates a document or code. Kept in .sap\\templates; replaced ones stay in .sap\\templates\\.old.', 'Claude が文書やコードを作るときのひな形です。.sap\\templates にあり、置き換えた版は .sap\\templates\\.old に残ります。'],
+  'Sử dụng': ['Usage', '使用量'],
+  'Phiên Claude Code chạy trong thư mục dự án và thư mục con': ['Claude Code sessions run in the project folder and below', 'プロジェクトフォルダーとその配下で実行した Claude Code セッション'],
+  'Tính lại': ['Recount', '再計算'],
+  'Chi phí là ước tính theo giá API niêm yết. Dùng tài khoản Claude thì không bị tính tiền theo token: lượt dùng trừ vào hạn mức của gói. Các lệnh gọi nền của Claude Code không ghi trong lịch sử phiên, nên số thật cao hơn một chút.': ['Costs are estimates at API list prices. A Claude account is not billed per token: use counts against the plan\'s limits. Background calls of Claude Code are not in the session history, so the real figures are slightly higher.', '費用は API 定価による見積もりです。Claude アカウントではトークン単位の課金はなく、プランの上限から差し引かれます。Claude Code のバックグラウンド呼び出しは履歴に残らないため、実際の値は少し多くなります。'],
+  'Lịch sử': ['History', '履歴'],
+  'Cuộc mới': ['New chat', '新しい会話'],
+  'Ví dụ: Value help mới phải kết thúc bằng _VH': ['Example: new value helps must end in _VH', '例: 新しい値ヘルプは _VH で終わること'],
+  'Gửi': ['Send', '送信'],
+  'Đính kèm file': ['Attach files', 'ファイルを添付'],
+  'Lấy quy tắc từ file đính kèm': ['Rules from the attached file', '添付ファイルからルール作成'],
+  'Đọc file đính kèm và so với bộ quy tắc hiện có. Đề xuất các quy tắc còn thiếu hoặc khác, mỗi quy tắc một đề xuất.': ['Read the attached file and compare it with the current rules. Propose each missing or different rule, one proposal per rule.', '添付ファイルを読み、現在のルールと比較してください。不足または異なるルールを、1 ルールにつき 1 件の提案にしてください。'],
+  'Soạn skill viết BD/DD': ['Draft a BD/DD writing skill', 'BD/DD 作成スキルを作る'],
+  'Soạn một skill cho việc viết BD/DD của dự án này, dựa trên docs.md và các file BD/DD đang có.': ['Draft a skill for writing this project\'s BD/DD, based on docs.md and the existing BD/DD files.', 'docs.md と既存の BD/DD ファイルをもとに、このプロジェクトの BD/DD 作成スキルを作ってください。'],
+  'Bộ quy tắc đang có những gì?': ['What rules are there?', '現在のルールは？'],
+  'Tóm tắt ngắn bộ quy tắc, skill và template hiện có của dự án.': ['Summarize the project\'s current rules, skills and templates briefly.', 'プロジェクトの現在のルール、スキル、テンプレートを簡潔にまとめてください。'],
+  'Claude chạy trên máy bạn, bằng tài khoản Claude của bạn. Claude chỉ đọc thư mục dự án và soạn đề xuất: không sửa quy tắc, không gọi SAP, không chạy lệnh. Mọi thay đổi chờ bạn duyệt.': ['Claude runs on this computer under your Claude account. It only reads the project folder and drafts proposals: it changes no rule, calls no SAP system and runs no command. Every change waits for your approval.', 'Claude はこのコンピューター上で、あなたの Claude アカウントで動きます。プロジェクトフォルダーを読み、提案を作るだけで、ルールの変更、SAP の呼び出し、コマンドの実行はしません。変更はすべてあなたの承認待ちになります。'],
+  'File quy tắc có lỗi: ': ['A rule file has an error: ', 'ルールファイルにエラーがあります: '],
+  'Đã duyệt': ['Approved', '承認済み'],
+  'Chưa duyệt': ['Not approved', '未承認'],
+  'Dự án chưa có quy tắc đặt tên. Nhờ Claude soạn ở khung chat.': ['The project has no naming rules yet. Ask Claude in the chat.', '命名規則がまだありません。チャットで Claude に依頼してください。'],
+  'Chưa có rules.md hay docs.md.': ['No rules.md or docs.md yet.', 'rules.md / docs.md がまだありません。'],
+  'Dự án chưa có skill riêng.': ['The project has no skill of its own.', 'プロジェクト固有のスキルはありません。'],
+  'Dự án chưa có template.': ['The project has no template.', 'テンプレートはありません。'],
+  ' · cập nhật ': [' · updated ', ' · 更新 '],
+  ' bản trước trong .old': [' earlier versions in .old', ' 件の旧版が .old にあります'],
+  'Chưa có thay đổi nào qua trang này.': ['No change made on this page yet.', 'このページからの変更はまだありません。'],
+  'cùng tên với ': ['same name as ', '同名: '],
+  'Đặt tên ': ['Naming ', '命名 '],
+  'Giữ nguyên tên · ': ['Keep the name · ', '名前を維持 · '],
+  ' · thay skill đang có': [' · replaces the current skill', ' · 既存のスキルを置き換え'],
+  ' · skill mới': [' · new skill', ' · 新しいスキル'],
+  'Xem nội dung': ['Show the content', '内容を表示'],
+  ' · thay file đang có (bản cũ giữ trong .old)': [' · replaces the current file (the old one stays in .old)', ' · 既存ファイルを置き換え (旧版は .old に保存)'],
+  ' · file mới': [' · new file', ' · 新しいファイル'],
+  '+ Sao chép từ ': ['+ Copy of ', '+ コピー元: '],
+  'Lý do: ': ['Reason: ', '理由: '],
+  'Không áp dụng được: ': ['Cannot be applied: ', '適用できません: '],
+  'Đã từ chối': ['Declined', '却下済み'],
+  'Đã duyệt: ': ['Approved: ', '承認しました: '],
+  'Đã từ chối: ': ['Declined: ', '却下しました: '],
+  'Duyệt': ['Approve', '承認'],
+  'Từ chối': ['Decline', '却下'],
+  'Không có đề xuất nào. Nói với Claude ở khung chat để thêm hoặc sửa quy tắc, skill, template.': ['No proposal. Tell Claude in the chat to add or change rules, skills or templates.', '提案はありません。ルール、スキル、テンプレートの追加や変更はチャットで Claude に依頼してください。'],
+  ', và mọi package chưa có bộ riêng': [', and every package without rules of its own', '、および固有ルールのない全パッケージ'],
+  'Đã bật': ['Switched on', '有効にしました'],
+  'Đã tắt': ['Switched off', '無効にしました'],
+  ' quy tắc ': [' the rule for ', ' ルール: '],
+  'Cùng tên với ': ['Same name as ', '同名: '],
+  'Tên cũ được giữ nguyên (': ['Existing names kept as they are (', '維持する既存の名前 ('],
+  'Package cục bộ ($), không kiểm tra.': ['Local package ($): not checked.', 'ローカルパッケージ ($) は確認しません。'],
+  'Package này được bỏ qua, không kiểm tra.': ['This package is skipped: not checked.', 'このパッケージは対象外です。'],
+  'Object tự sinh, không kiểm tra.': ['Generated object: not checked.', '自動生成オブジェクトは確認しません。'],
+  'Tên cũ được giữ nguyên.': ['An existing name kept as it is.', '既存の名前を維持します。'],
+  'Quy tắc này đang tắt.': ['This rule is off.', 'このルールは無効です。'],
+  'Chưa có quy tắc cho loại này.': ['No rule for this type yet.', 'この種別のルールはありません。'],
+  'Đúng quy tắc · ': ['Follows the rules · ', 'ルールに適合 · '],
+  'Sai quy tắc · tên mẫu: ': ['Breaks the rules · example: ', 'ルール違反 · 例: '],
+  'Không kiểm tra.': ['Not checked.', '確認しません。'],
+  'Đường dẫn đầy đủ của thư mục dự án': ['Full path of the project folder', 'プロジェクトフォルダーのフルパス'],
+  'Quy tắc nằm trong thư mục con .sap của dự án. Thêm vào đây không tạo hay sửa file nào.': ['Rules are in the project\'s .sap folder. Adding the project here creates or changes no file.', 'ルールはプロジェクトの .sap フォルダーにあります。ここで追加してもファイルは作成・変更されません。'],
+  'Thêm': ['Add', '追加'],
+  'Bỏ ': ['Remove ', '一覧から外しますか: '],
+  ' khỏi danh sách? File quy tắc trong thư mục dự án vẫn giữ nguyên.': [' from the list? The rule files in the project folder stay.', ' (プロジェクトフォルダーのルールファイルは残ります)'],
+  'Đã bỏ khỏi danh sách': ['Removed from the list', '一覧から外しました'],
+  'Đang đọc lịch sử các phiên': ['Reading the session histories', 'セッション履歴を読み込み中'],
+  'Chưa có phiên Claude nào trong khoảng này.': ['No Claude session in this period.', 'この期間の Claude セッションはありません。'],
+  'tỷ': ['bn', '億'],
+  'Token tổng': ['Total tokens', '合計トークン'],
+  'Token đầu ra': ['Output tokens', '出力トークン'],
+  'Đọc từ cache': ['Cache reads', 'キャッシュ読み取り'],
+  'Chi phí ước tính': ['Estimated cost', '推定コスト'],
+  'Số phiên': ['Sessions', 'セッション数'],
+  'Model': ['Model', 'モデル'],
+  'Vào': ['Input', '入力'],
+  'Ra': ['Output', '出力'],
+  'Đọc cache': ['Cache read', 'キャッシュ読取'],
+  'Ghi cache': ['Cache write', 'キャッシュ書込'],
+  'Chi phí': ['Cost', 'コスト'],
+  'chưa có giá': ['no price', '価格不明'],
+  'Theo model': ['By model', 'モデル別'],
+  'Theo ngày': ['By day', '日別'],
+  'Theo phiên': ['By session', 'セッション別'],
+  'Phiên': ['Session', 'セッション'],
+  'Lần cuối': ['Last', '最終'],
+  'Token': ['Tokens', 'トークン'],
+  'Tính lúc ': ['Counted at ', '集計日時 '],
+  ' từ ': [' from ', ' · ファイル数 '],
+  ' file lịch sử': [' history files', ''],
+  '; bảng chỉ hiện ': ['; the table shows the ', '。表示は最新 '],
+  ' phiên gần nhất.': [' latest sessions.', ' セッションのみ。'],
+  'Chào bạn. Mình giúp thêm hoặc sửa quy tắc, lưu ý, skill và template của dự án này. Mỗi thay đổi mình soạn thành đề xuất để bạn duyệt.': ['Hello. I help add or change this project\'s rules, notes, skills and templates. I draft every change as a proposal for you to approve.', 'こんにちは。このプロジェクトのルール、注意事項、スキル、テンプレートの追加や変更をお手伝いします。変更はすべて承認用の提案として作成します。'],
+  'Dừng': ['Stop', '停止'],
+  'Đang tải ': ['Uploading ', 'アップロード中: '],
+  '✓ Đã lưu ': ['✓ Saved ', '✓ 保存しました: '],
+  ' (kèm bản chữ cho Claude đọc)': [' (with a text copy for Claude)', ' (Claude 用のテキスト版付き)'],
+  'Đã xử lý': ['Handled', '処理済み'],
+  'Đọc': ['Read', '読み取り'],
+  'Tìm file': ['Find files', 'ファイル検索'],
+  'Tìm trong file': ['Search in files', 'ファイル内検索'],
+  'Ghi': ['Write', '書き込み'],
+  ' (đọc bản chữ ': [' (read the text copy ', ' (テキスト版を読む: '],
+  '\n\nFile đính kèm:\n': ['\n\nAttached files:\n', '\n\n添付ファイル:\n'],
+  'Claude đang làm…': ['Claude is working…', 'Claude が作業中…'],
+  '✗ Không được phép: ': ['✗ Not allowed: ', '✗ 許可されていません: '],
+  'lỗi': ['error', 'エラー'],
+  '✗ Claude đã đổi file ngoài đề xuất; trang đã trả lại như cũ: ': ['✗ Claude changed files outside a proposal; the page put them back: ', '✗ Claude が提案以外のファイルを変更したため、元に戻しました: '],
+  'Đã dừng.': ['Stopped.', '停止しました。'],
+  ' · vào ': [' · in ', ' · 入力 '],
+  ' · ra ': [' · out ', ' · 出力 '],
+  ' · cache đọc ': [' · cache read ', ' · キャッシュ読取 '],
+  ' · cache ghi ': [' · cache write ', ' · キャッシュ書込 '],
+  'Cuộc này: ': ['This chat: ', 'この会話: '],
+  ' lượt · ': [' turns · ', ' 回 · '],
+  ' token · ': [' tokens · ', ' トークン · '],
+  ' (ước tính theo giá API)': [' (estimate at API prices)', ' (API 価格による見積もり)'],
+  '✗ Đã dừng.': ['✗ Stopped.', '✗ 停止しました。'],
+  'Cài đặt': ['Settings', '設定'],
+  'Giao diện': ['Theme', 'テーマ'],
+  'Joule tím – theo hệ thống': ['Joule purple – follow the system', 'Joule パープル – システムに合わせる'],
+  'Joule tím – sáng': ['Joule purple – light', 'Joule パープル – ライト'],
+  'Joule tím – tối': ['Joule purple – dark', 'Joule パープル – ダーク'],
+  'SAP Horizon – sáng': ['SAP Horizon – light', 'SAP Horizon – ライト'],
+  'SAP Horizon – tối': ['SAP Horizon – dark', 'SAP Horizon – ダーク'],
+  'Tương phản cao – đen': ['High contrast – black', 'ハイコントラスト – 黒'],
+  'Tương phản cao – trắng': ['High contrast – white', 'ハイコントラスト – 白'],
+  'Áp dụng': ['Apply', '適用'],
+  'Trang sẽ tải lại để áp dụng.': ['The page reloads to apply the change.', '適用するためにページを再読み込みします。'],
+  'Áp dụng cho mọi phiên mở trang này trên máy.': ['Applies wherever this page is opened on this computer.', 'このコンピューターでこのページを開くたびに適用されます。'],
+};
+
+const LANG = window.HUB_SETTINGS.lang;
+const L = s => { if (LANG === 'vi') return s; const tr = I18N[s]; const v = tr && tr[LANG === 'en' ? 0 : 1]; return v === undefined ? s : v; };
+const LOCALE = { vi: 'vi-VN', en: 'en-US', ja: 'ja-JP' }[LANG];
+const key = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+document.getElementById('classicLink').href = '/classic' + location.hash;
+const fallbackTimer = setTimeout(() => { if (!window.sap || !window.sap.ui) document.getElementById('fallback').hidden = false; }, 12000);
+window.addEventListener('error', e => { if (e.target && e.target.id === 'sap-ui-bootstrap') document.getElementById('fallback').hidden = false; }, true);
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'X-Hub-Key': key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || (r.status === 401 ? L('Thiếu khóa truy cập: mở lại trang từ /sap-connect:sap manage.') : L('Lỗi ') + r.status));
+  return data;
+}
+
+const KINDS = { 'btp': ['BTP ABAP', true, 'sap-icon://cloud'], 's4-public': ['S/4HANA Public Cloud', true, 'sap-icon://cloud'], 's4-private': ['S/4HANA Private Cloud', true, 'sap-icon://cloud'],
+  'onprem': ['On-premise', false, 'sap-icon://building'], 'legacy': [L('Hệ thống cũ (ECC)'), false, 'sap-icon://history'] };
+const kindOf = k => KINDS[k] || [k || L('Không rõ'), false, 'sap-icon://it-system'];
+const AUTHS = { 'wincred': 'Windows Credential Manager', 'keepassxc': 'KeePassXC', 'sso': L('SSO trình duyệt'), 'cookie': L('File cookie') };
+const TYPE_NAMES = { DEVC:L('Package'), DDLS:'CDS view', BDEF:'Behavior definition', DDLX:'Metadata extension', DCLS:'Access control', SRVD:'Service definition', SRVB:'Service binding', SRVC:'Consumption model', SAJC:'Job catalog entry', SAJT:'Job template', HTTP:'HTTP service', SIA1:'Business catalog', SIA6:'IAM app', SCO1:'Communication scenario', SCO3:'Outbound service', CLAS:'Class', INTF:'Interface', PROG:'Program', FUGR:'Function group', DTEL:'Data element', DOMA:'Domain', TABL:L('Bảng, structure'), MSAG:'Message class', APLO:'Application log' };
+const typeName = t => TYPE_NAMES[t] || t;
+const plain = s => String(s || '').replace(/\*\*|`/g, '');
+const fmtTime = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(LOCALE); };
+const dec = (n, d) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
+const tok = n => n >= 1e9 ? dec(n / 1e9, 2) + L(' tỷ') : n >= 1e6 ? dec(n / 1e6, 1) + L(' triệu') : n >= 1e4 ? dec(Math.round(n / 1e3), 0) + L(' nghìn') : dec(n, 0);
+const usd = c => '~$' + (c >= 100 ? dec(Math.round(c), 0) : c >= 1 ? dec(c, 2) : dec(c, 4));
+const allTok = s => s.in + s.out + s.cacheRead + s.cacheWrite;
+const modelName = m => { const x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec(m || ''); return x ? x[1][0].toUpperCase() + x[1].slice(1) + ' ' + x[2] + (x[3] ? '.' + x[3] : '') : (m || '?'); };
+
+sap.ui.require([
+  'sap/ui/core/Core', 'sap/m/App', 'sap/m/Page', 'sap/m/Bar', 'sap/m/Title', 'sap/m/Text', 'sap/m/Label', 'sap/m/Button', 'sap/m/IconTabBar', 'sap/m/IconTabFilter',
+  'sap/m/MessageStrip', 'sap/m/VBox', 'sap/m/HBox', 'sap/m/FlexBox', 'sap/m/Input', 'sap/m/Select', 'sap/ui/core/Item', 'sap/m/Switch', 'sap/m/CheckBox', 'sap/m/TextArea',
+  'sap/m/Dialog', 'sap/m/List', 'sap/m/CustomListItem', 'sap/m/StandardListItem', 'sap/m/Table', 'sap/m/Column', 'sap/m/ColumnListItem', 'sap/m/ObjectStatus',
+  'sap/m/Panel', 'sap/m/Toolbar', 'sap/m/ToolbarSpacer', 'sap/m/MessageBox', 'sap/m/MessageToast', 'sap/m/ProgressIndicator', 'sap/m/GenericTile', 'sap/m/TileContent',
+  'sap/m/NumericContent', 'sap/m/ScrollContainer', 'sap/m/SearchField', 'sap/m/Link', 'sap/f/Card', 'sap/f/cards/Header', 'sap/ui/layout/form/SimpleForm', 'sap/ui/core/HTML',
+  'sap/m/SegmentedButton', 'sap/m/SegmentedButtonItem', 'sap/m/BusyIndicator', 'sap/m/FormattedText', 'sap/m/FlexItemData',
+], function (Core, App, Page, Bar, Title, Text, Label, Button, IconTabBar, IconTabFilter, MessageStrip, VBox, HBox, FlexBox, Input, Select, Item, Switch, CheckBox, TextArea,
+  Dialog, List, CustomListItem, StandardListItem, Table, Column, ColumnListItem, ObjectStatus, Panel, Toolbar, ToolbarSpacer, MessageBox, MessageToast, ProgressIndicator,
+  GenericTile, TileContent, NumericContent, ScrollContainer, SearchField, Link, Card, CardHeader, SimpleForm, HTML, SegmentedButton, SegmentedButtonItem, BusyIndicator, FormattedText, FlexItemData) {
+  'use strict';
+  clearTimeout(fallbackTimer);
+  const ready = f => (Core.ready ? Core.ready(f) : sap.ui.getCore().attachInit(f));
+
+  ready(function () {
+    let projects = [], pj = null, pjDir = '', scId = '';
+    const chat = { session: '', busy: false, ctl: null, files: [], decided: {}, total: null };
+    let P; // controls of the project tab
+    // ---------- shell ------------------------------------------------------------
+    const strip = new MessageStrip({ visible: false, showCloseButton: true, showIcon: true, close: () => strip.setVisible(false) }).addStyleClass('sapUiSmallMarginBottom');
+    // Errors open a dialog: what happened in plain words, what to do, and the
+    // raw message under Chi tiết. Other messages stay in the strip.
+    const ADVICE = [
+      [/no password is saved for this system in the Windows Credential Manager/i, L('Chưa lưu mật khẩu cho hệ thống này.'), L('Bấm Sửa, nhập mật khẩu vào ô Mật khẩu (Windows), rồi Lưu.')],
+      [/KeePassXC is locked/i, L('KeePassXC đang khóa.'), L('Mở KeePassXC, nhập mật khẩu để mở khóa, rồi bấm Thử lại.')],
+      [/KeePassXC.*(denied|rejected|refused)|access.*denied.*KeePassXC/i, L('KeePassXC từ chối cho truy cập mật khẩu.'), L('Thử lại và bấm Allow khi KeePassXC hỏi (đừng tích Remember).')],
+      [/KeePassXC.*(not running|not answer|no answer|connect)/i, L('Không liên lạc được với KeePassXC.'), L('Mở KeePassXC, bật Browser Integration, rồi thử lại. Nếu chưa ghép nối, chạy lệnh sca-m keepassxc pair.')],
+      [/no (matching )?entr|no login|not found in KeePassXC/i, L('KeePassXC không có mục đăng nhập cho hệ thống này.'), L('Thêm mục trong KeePassXC với URL là URL ADT của hệ thống, rồi thử lại.')],
+      [/\b401\b|unauthori[sz]ed|logon failed|password/i, L('SAP từ chối đăng nhập.'), L('Kiểm tra user và mật khẩu trong KeePassXC. Plugin không tự thử lại để tránh khóa tài khoản SAP.')],
+      [/\b403\b|forbidden/i, L('SAP không cho phép thao tác này với user hiện tại.'), L('Kiểm tra quyền (role) của user trên hệ thống SAP.')],
+      [/no such host|dial tcp|connection refused|timeout|timed out|deadline exceeded|unreachable/i, L('Không kết nối được tới máy chủ SAP.'), L('Kiểm tra mạng, VPN và URL ADT của hệ thống, rồi thử lại.')],
+      [/certificate|x509|tls/i, L('Lỗi chứng chỉ TLS của máy chủ SAP.'), L('Kiểm tra URL. Với hệ thống nội bộ dùng chứng chỉ tự ký, bật "Bỏ qua kiểm tra chứng chỉ TLS" trong phần Sửa.')],
+    ];
+    function showError(text, title, retry) {
+      const raw = String(text || L('Lỗi không rõ'));
+      const hit = ADVICE.find(([re]) => re.test(raw));
+      const body = hit ? hit[1] + '\n\n' + hit[2] : raw.split('\n')[0].slice(0, 400);
+      const actions = retry ? [L('Thử lại'), MessageBox.Action.CLOSE] : [MessageBox.Action.CLOSE];
+      MessageBox.error(body, { title: title || L('Có lỗi'), details: hit || raw.length > 400 ? raw : undefined, actions, emphasizedAction: retry ? L('Thử lại') : MessageBox.Action.CLOSE,
+        onClose: a => { if (a === L('Thử lại') && retry) retry(); } });
+    }
+    const msg = (text, type) => {
+      if (!text) { strip.setVisible(false); return; }
+      if (type === 'Error') { strip.setVisible(false); showError(text); return; }
+      strip.setText(text); strip.setType(type || 'Information'); strip.setVisible(true);
+    };
+    const toast = t => MessageToast.show(t);
+    const kp = new Text().addStyleClass('hubKp');
+    const btnImport = new Button({ text: L('Nhập từ cấu hình Claude'), icon: 'sap-icon://download', press: openImport });
+    const btnSettings = new Button({ icon: 'sap-icon://action-settings', tooltip: L('Cài đặt'), press: openSettings });
+    const btnAdd = new Button({ text: L('Thêm hệ thống'), icon: 'sap-icon://add', press: () => openForm(null) }).addStyleClass('hubAdd');
+    const conBox = new VBox();
+    const regText = new Text().addStyleClass('sapUiSmallMarginTop');
+    const tabs = new IconTabBar({
+      expandable: false, headerMode: 'Inline', stretchContentHeight: false, headerBackgroundDesign: 'Transparent', select: e => { const k = e.getParameter('key'); btnImport.setVisible(k === 'c'); btnAdd.setVisible(k === 'c'); if (k === 'p') loadProjects(); },
+      items: [
+        new IconTabFilter({ key: 'c', text: L('Kết nối'), icon: 'sap-icon://connected', content: [conBox, regText] }),
+        new IconTabFilter({ key: 'p', text: L('Dự án'), icon: 'sap-icon://folder', content: [buildProjectTab()] }),
+      ],
+    });
+    const page = new Page({
+      showHeader: true,
+      customHeader: new Bar({
+        contentLeft: [new HTML({ content: '<span class="hubSpark">✦</span>' }), new Title({ text: L('Quản lý SAP'), level: 'H1' })],
+        contentRight: [kp, btnImport, btnAdd, btnSettings],
+      }).addStyleClass('hubBar'),
+      content: [new VBox({ items: [strip, tabs] }).addStyleClass('sapUiSmallMargin')],
+    });
+    new App({ pages: [page] }).placeAt('content');
+    if (!key) msg(L('Thiếu khóa truy cập trong địa chỉ: mở trang từ lệnh /sap-connect:sap manage trong Claude.'), 'Error');
+
+    // ---------- settings ------------------------------------------------------------
+    const LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ja', '日本語']];
+    const THEMES = [['auto', 'Joule tím – theo hệ thống'], ['joule', 'Joule tím – sáng'], ['joule_dark', 'Joule tím – tối'], ['horizon', 'SAP Horizon – sáng'],
+      ['horizon_dark', 'SAP Horizon – tối'], ['hcb', 'Tương phản cao – đen'], ['hcw', 'Tương phản cao – trắng']];
+    function applySettings(s) {
+      localStorage.setItem('sapHubSettings', JSON.stringify({ lang: s.lang, theme: s.theme }));
+      location.reload();
+    }
+    function openSettings() {
+      const lang = new Select({ width: '100%', selectedKey: window.HUB_SETTINGS.lang, items: LANGS.map(([k, n]) => new Item({ key: k, text: n })) });
+      const theme = new Select({ width: '100%', selectedKey: window.HUB_SETTINGS.theme, items: THEMES.map(([k, n]) => new Item({ key: k, text: L(n) })) });
+      const dlg = new Dialog({ title: L('Cài đặt'), contentWidth: '26rem', content: [new VBox({ items: [
+          new Label({ text: L('Ngôn ngữ'), labelFor: lang }), lang,
+          new Label({ text: L('Giao diện'), labelFor: theme }).addStyleClass('sapUiSmallMarginTop'), theme,
+          new Text({ text: L('Áp dụng cho mọi phiên mở trang này trên máy.') + ' ' + L('Trang sẽ tải lại để áp dụng.') }).addStyleClass('sapUiSmallMarginTop'),
+        ] }).addStyleClass('sapUiSmallMargin')],
+        beginButton: new Button({ text: L('Áp dụng'), type: 'Emphasized', press: async () => {
+          const s = { lang: lang.getSelectedKey(), theme: theme.getSelectedKey() };
+          try { await api('POST', '/api/settings', s); } catch (err) { showError(err.message); return; }
+          applySettings(s);
+        } }),
+        endButton: new Button({ text: L('Hủy'), press: () => dlg.close() }), afterClose: () => dlg.destroy() });
+      dlg.open();
+    }
+    // The hub holds the settings; this page's cache may be from another address.
+    api('GET', '/api/settings').then(s => {
+      if (!s || !s.lang) return;
+      const h = window.HUB_SETTINGS;
+      if ((s.lang !== h.lang || s.theme !== h.theme) && !sessionStorage.getItem('sapHubSynced')) { sessionStorage.setItem('sapHubSynced', '1'); applySettings(s); }
+    }).catch(() => {});
+
+    // ---------- connections ----------------------------------------------------------
+    let state = { systems: [], status: {} };
+    async function load() {
+      try { state = await api('GET', '/api/state'); state.systems = state.systems || []; state.status = state.status || {}; render(); }
+      catch (err) { msg(err.message, 'Error'); }
+    }
+    function render() {
+      regText.setText(L('Danh sách lưu tại ') + (state.registry || '') + L('. Không có mật khẩu nào được lưu ở đây: mật khẩu lấy từ KeePassXC hoặc Windows Credential Manager khi cần.'));
+      kp.setText(state.keepassxcPaired ? L('KeePassXC: đã ghép') : L('KeePassXC: chưa ghép (chạy sca-m keepassxc pair)'));
+      kp.toggleStyleClass('ok', !!state.keepassxcPaired); kp.toggleStyleClass('warn', !state.keepassxcPaired);
+      conBox.destroyItems();
+      if (!state.systems.length) { conBox.addItem(new MessageStrip({ text: L('Chưa có hệ thống nào. Bấm "Thêm hệ thống" hoặc "Nhập từ cấu hình Claude".'), type: 'Information' })); return; }
+      for (const cloud of [true, false]) {
+        const group = state.systems.filter(s => kindOf(s.kind)[1] === cloud);
+        if (!group.length) continue;
+        conBox.addItem(new Title({ text: (cloud ? '☁️  Cloud' : '🏢  On-premise') + '  (' + group.length + ')', level: 'H3' }).addStyleClass('hubGroupTitle'));
+        const wrap = new FlexBox({ wrap: 'Wrap', items: group.map(card) }).addStyleClass('hubCards');
+        conBox.addItem(wrap);
+      }
+    }
+    const toggle = (s, field, on, done) => async () => {
+      try { await api('POST', '/api/toggle?id=' + encodeURIComponent(s.id) + '&field=' + field + '&on=' + on); toast(done); }
+      catch (err) { msg(err.message, 'Error'); }
+      await load();
+    };
+    function card(s) {
+      const st = state.status[s.id];
+      const [kindLabel, cloud, icon] = kindOf(s.kind);
+      const chips = [];
+      const chip = (text, state, icon) => chips.push(new ObjectStatus({ text, state: state || 'None', icon, inverted: true }));
+      if (s.url) { chip('ADT'); chip(AUTHS[s.auth] || s.auth, 'None', 'sap-icon://key'); } else chip(L('Chỉ SAP GUI'), 'Information');
+      if (s.guiLogonEntry) chip('SAP GUI: ' + s.guiLogonEntry, 'Information', 'sap-icon://laptop');
+      if (s.url) {
+        if (s.readOnly) chip(L('Chỉ đọc'), 'Information', 'sap-icon://locked');
+        else if (s.allowedPackages && s.allowedPackages.length) chip(L('Ghi: ') + s.allowedPackages.join(', '), s.allowedPackages.includes('*') ? 'Warning' : 'None', 'sap-icon://edit');
+        else chip(L('Ghi: mọi package'), 'Warning', 'sap-icon://edit');
+        if (s.allowTransportableEdits) chip(L('Sửa object có transport'));
+        if (s.enableTransports) chip(L('Transport'), 'None', 'sap-icon://shipping-status');
+        if (s.blockFreeSQL) chip(L('Chặn SQL'), 'Success');
+      }
+      chip(s.projects && s.projects.length ? s.projects.length + L(' dự án') : L('Mọi dự án'), 'None', 'sap-icon://folder');
+      const test = st
+        ? new ObjectStatus({ text: (st.ok ? L('Kết nối được · ') : L('Lỗi · ')) + fmtTime(st.at) + (st.ok ? '' : L(' · xem chi tiết')), state: st.ok ? 'Success' : 'Error', icon: st.ok ? 'sap-icon://sys-enter-2' : 'sap-icon://error', tooltip: st.message,
+            active: !st.ok, press: () => showError(st.message, L('Lần thử ') + s.id + L(' bị lỗi'), runTest) })
+        : new ObjectStatus({ text: L('Chưa thử kết nối'), icon: 'sap-icon://question-mark' });
+      async function runTest() {
+        testBtn.setBusy(true); msg(L('Đang đăng nhập ') + s.id + L('. Nếu KeePassXC hỏi quyền, hãy bấm Allow.'), 'Information');
+        try {
+          const r = await api('POST', '/api/test?id=' + encodeURIComponent(s.id));
+          if (r.ok) msg(s.id + L(': kết nối được.'), 'Success');
+          else { msg(''); showError(r.message, L('Không kết nối được ') + s.id, runTest); }
+        } catch (err) { msg(''); showError(err.message, L('Không kết nối được ') + s.id, runTest); }
+        testBtn.setBusy(false); await load();
+      }
+      const testBtn = new Button({ text: L('Thử kết nối'), icon: 'sap-icon://connected', type: 'Emphasized', enabled: !!s.url && !s.disabled, press: runTest });
+      // A KeePassXC logon kept for a while (credentialCacheHours): until when, and a way to drop it.
+      const kept = (state.credcache || {})[s.id];
+      const keep = [];
+      if (kept) {
+        keep.push(new ObjectStatus({ text: L('Nhớ đăng nhập tới ') + fmtTime(kept), state: 'Success', icon: 'sap-icon://key' }).addStyleClass('sapUiSmallMarginBegin'));
+        keep.push(new Button({ text: L('Quên đăng nhập'), type: 'Transparent', icon: 'sap-icon://reset', press: async () => {
+          try { await api('POST', '/api/credcache/forget?id=' + encodeURIComponent(s.id)); toast(L('Đã quên đăng nhập của ') + s.id); } catch (err) { showError(err.message, L('Quên đăng nhập')); }
+          await load();
+        } }).addStyleClass('sapUiTinyMarginBegin'));
+      } else if (s.auth === 'keepassxc' && s.credentialCacheHours > 0) {
+        keep.push(new ObjectStatus({ text: L('Nhớ đăng nhập ') + s.credentialCacheHours + L(' giờ · chưa lưu'), icon: 'sap-icon://key' }).addStyleClass('sapUiSmallMarginBegin'));
+      }
+      if (s.auth === 'wincred' && s.url) {
+        const saved = !!(state.wincred || {})[s.id];
+        keep.push(new ObjectStatus({ text: saved ? L('Mật khẩu: đã lưu trong Windows') : L('Mật khẩu: chưa lưu (bấm Sửa để nhập)'), state: saved ? 'Success' : 'Warning', icon: 'sap-icon://key' }).addStyleClass('sapUiSmallMarginBegin'));
+        if (saved) keep.push(new Button({ text: L('Xóa mật khẩu đã lưu'), type: 'Transparent', icon: 'sap-icon://reset', press: async () => {
+          try { await api('DELETE', '/api/wincred?id=' + encodeURIComponent(s.id)); toast(L('Đã xóa mật khẩu của ') + s.id); } catch (err) { showError(err.message, L('Xóa mật khẩu đã lưu')); }
+          await load();
+        } }).addStyleClass('sapUiTinyMarginBegin'));
+      }
+      const content = new VBox({ items: [
+        s.url ? new Text({ text: s.url.replace(/^https?:\/\//, '') }).addStyleClass('sapUiTinyMarginBottom') : new Text({ text: '' }),
+        s.notes ? new Text({ text: s.notes }) : new Text({ text: '' }),
+        new FlexBox({ wrap: 'Wrap', items: chips }).addStyleClass('hubChips'),
+        new FlexBox({ wrap: 'Wrap', alignItems: 'Center', items: [test, ...keep] }).addStyleClass('sapUiSmallMarginTopBottom'),
+        new FlexBox({ wrap: 'Wrap', alignItems: 'Center', justifyContent: 'SpaceBetween', items: [
+          new HBox({ alignItems: 'Center', items: [
+            new Switch({ state: !s.disabled, customTextOn: ' ', customTextOff: ' ', tooltip: L('Hoạt động'), change: toggle(s, 'disabled', !s.disabled, s.disabled ? L('Đã bật ') + s.id : L('Đã tắt ') + s.id) }),
+            new Label({ text: L('Hoạt động') }).addStyleClass('sapUiTinyMarginEnd'),
+            new Switch({ state: !!s.readOnly, enabled: !!s.url, customTextOn: ' ', customTextOff: ' ', tooltip: L('Chỉ đọc'), change: toggle(s, 'readOnly', !s.readOnly, s.readOnly ? s.id + L(': được ghi lại') : s.id + L(': chỉ đọc')) }),
+            new Label({ text: L('Chỉ đọc') }),
+          ] }),
+          new HBox({ items: [
+            testBtn,
+            new Button({ icon: 'sap-icon://edit', tooltip: L('Sửa'), press: () => openForm(s) }).addStyleClass('sapUiTinyMarginBegin'),
+            new Button({ icon: 'sap-icon://delete', type: 'Reject', tooltip: L('Xóa khỏi danh sách'), press: () => MessageBox.confirm(L('Xóa kết nối ') + s.id + L('? Việc này chỉ xóa khỏi danh sách, không đụng tới SAP hay KeePassXC.'), { onClose: async a => {
+              if (a !== MessageBox.Action.OK) return;
+              try { await api('DELETE', '/api/system?id=' + encodeURIComponent(s.id)); toast(L('Đã xóa ') + s.id); } catch (err) { msg(err.message, 'Error'); }
+              await load();
+            } }) }).addStyleClass('sapUiTinyMarginBegin'),
+          ] }),
+        ] }),
+      ] }).addStyleClass('sapUiSmallMargin');
+      const c = new Card({
+        header: new CardHeader({ title: s.id, subtitle: [s.name && s.name !== s.id ? s.name : '', kindLabel, s.client ? 'client ' + s.client : ''].filter(Boolean).join(' · '), iconSrc: icon,
+          statusText: s.disabled ? L('Đang tắt') : L('Đang bật') }),
+        content,
+      });
+      return new VBox({ items: [c] }).addStyleClass('hubCard ' + (cloud ? 'cloud' : 'onprem') + (s.disabled ? ' off' : '') + (st && !st.ok ? ' bad' : ''));
+    }
+
+    // ---------- system form --------------------------------------------------------------
+    function openForm(s) {
+      const v = s || { kind: 's4-public', auth: state.wincredSupported ? 'wincred' : 'keepassxc', blockFreeSQL: true };
+      const pwSaved = !!(s && (state.wincred || {})[s.id]);
+      // Kept outside f: the password is never part of the system sent to /api/system.
+      const pw = new Input({ type: 'Password', value: '', placeholder: pwSaved ? L('đã lưu, để trống để giữ nguyên') : L('chưa lưu mật khẩu') });
+      const f = {
+        id: new Input({ value: v.id || '', placeholder: 'vd: devsys, prodsys-a', required: true }),
+        name: new Input({ value: v.name || '' }),
+        kind: new Select({ selectedKey: v.kind, items: Object.entries(KINDS).map(([k, [t]]) => new Item({ key: k, text: t })) }),
+        client: new Input({ value: v.client || '', maxLength: 3, placeholder: '100' }),
+        url: new Input({ value: v.url || '', placeholder: L('https://… (để trống nếu chỉ dùng SAP GUI)') }),
+        auth: new Select({ selectedKey: v.auth, items: Object.entries(AUTHS).map(([k, t]) => new Item({ key: k, text: t })) }),
+        user: new Input({ value: v.user || '', placeholder: L('để trống nếu KeePassXC chỉ có một mục') }),
+        language: new Input({ value: v.language || '', maxLength: 2, placeholder: 'EN' }),
+        cookieFile: new Input({ value: v.cookieFile || '' }),
+        keepassxcUrl: new Input({ value: v.keepassxcUrl || '' }),
+        credentialCacheHours: new Input({ type: 'Number', value: v.credentialCacheHours ? String(v.credentialCacheHours) : '', placeholder: L('0 = không nhớ; ví dụ 8 (tối đa 24)'),
+          tooltip: L('Mật khẩu mã hóa bằng Windows (DPAPI), chỉ tài khoản Windows của bạn đọc được. Trong thời gian này không cần mở khóa KeePassXC; SAP từ chối thì xóa ngay.') }),
+        insecure: new CheckBox({ text: L('Bỏ qua kiểm tra chứng chỉ TLS'), selected: !!v.insecure }),
+        readOnly: new CheckBox({ text: L('Chỉ đọc'), selected: !!v.readOnly }),
+        blockFreeSQL: new CheckBox({ text: L('Chặn câu SQL tự do'), selected: !!v.blockFreeSQL }),
+        enableTransports: new CheckBox({ text: L('Cho dùng transport'), selected: !!v.enableTransports }),
+        allowTransportableEdits: new CheckBox({ text: L('Cho sửa object có transport'), selected: !!v.allowTransportableEdits }),
+        allowedPackages: new Input({ value: (v.allowedPackages || []).join(', '), placeholder: L('ZDEMO*, $TMP (để trống là mọi package)') }),
+        guiLogonEntry: new Input({ value: v.guiLogonEntry || '', placeholder: L('tên mục trong SAP Logon') }),
+        notes: new Input({ value: v.notes || '' }),
+        disabled: new CheckBox({ text: L('Tạm tắt hệ thống này'), selected: !!v.disabled }),
+        projects: new TextArea({ value: (v.projects || []).join('\n'), rows: 3, width: '100%', placeholder: L('Mỗi dòng một thư mục dự án; để trống là mọi dự án') }),
+      };
+      const authRows = () => { const a = f.auth.getSelectedKey(); f.cookieFile.setEnabled(a === 'cookie'); f.keepassxcUrl.setEnabled(a === 'keepassxc'); pw.setEnabled(a === 'wincred');
+        f.credentialCacheHours.setEnabled(a === 'keepassxc' && state.credcacheSupported !== false); };
+      f.auth.attachChange(authRows); authRows();
+      const err = new MessageStrip({ type: 'Error', visible: false });
+      const pick = new Button({ text: L('Chọn từ hệ thống…'), icon: 'sap-icon://value-help', enabled: !!s, press: () => openPicker(s.id, f.allowedPackages) });
+      const form = new SimpleForm({ editable: true, layout: 'ResponsiveGridLayout', labelSpanXL: 3, labelSpanL: 3, labelSpanM: 4, columnsXL: 1, columnsL: 1, columnsM: 1, singleContainerFullSize: false, content: [
+        new Title({ text: L('Hệ thống') }),
+        new Label({ text: L('Mã (dùng trong Claude)'), required: true }), f.id, new Label({ text: L('Tên hiển thị') }), f.name,
+        new Label({ text: L('Loại hệ thống') }), f.kind, new Label({ text: L('Client') }), f.client, new Label({ text: L('URL ADT') }), f.url,
+        new Title({ text: L('Đăng nhập') }),
+        new Label({ text: L('Cách đăng nhập') }), f.auth, new Label({ text: L('User SAP / email') }), f.user,
+        new Label({ text: L('Mật khẩu (Windows)') }), new VBox({ items: [pw,
+          new Text({ text: L('Lưu vào Windows Credential Manager, mã hóa theo tài khoản Windows của bạn. Không ghi vào danh sách, Claude không thấy. Để trống để giữ mật khẩu đã lưu.') }).addStyleClass('sapUiTinyMarginTop')] }),
+        new Label({ text: L('Ngôn ngữ') }), f.language,
+        new Label({ text: L('File cookie') }), f.cookieFile, new Label({ text: L('URL mục KeePassXC') }), f.keepassxcUrl,
+        new Label({ text: L('Nhớ đăng nhập (giờ)') }), new VBox({ items: [f.credentialCacheHours,
+          new Text({ text: L('Mật khẩu mã hóa bằng Windows (DPAPI), chỉ tài khoản Windows của bạn đọc được. Trong thời gian này không cần mở khóa KeePassXC; SAP từ chối thì xóa ngay.') }).addStyleClass('sapUiTinyMarginTop')] }),
+        new Label({ text: '' }), f.insecure,
+        new Title({ text: L('Quyền của Claude') }),
+        new Label({ text: '' }), f.readOnly, new Label({ text: '' }), f.blockFreeSQL, new Label({ text: '' }), f.enableTransports, new Label({ text: '' }), f.allowTransportableEdits,
+        new Label({ text: L('Package được ghi') }), new VBox({ items: [f.allowedPackages, pick] }),
+        new Title({ text: L('Khác') }),
+        new Label({ text: L('Mục SAP Logon') }), f.guiLogonEntry, new Label({ text: L('Ghi chú') }), f.notes, new Label({ text: '' }), f.disabled,
+        new Label({ text: L('Chỉ dùng cho dự án') }), f.projects,
+      ] });
+      const dlg = new Dialog({ title: s ? L('Sửa ') + s.id : L('Thêm hệ thống'), contentWidth: '56rem', resizable: true, draggable: true, content: [err, form],
+        beginButton: new Button({ text: L('Lưu'), type: 'Emphasized', press: async () => {
+          const out = {};
+          for (const [k, c] of Object.entries(f)) {
+            if (c instanceof CheckBox) out[k] = c.getSelected();
+            else if (c instanceof Select) out[k] = c.getSelectedKey();
+            else out[k] = c.getValue().trim();
+          }
+          out.credentialCacheHours = Number(String(out.credentialCacheHours).replace(',', '.')) || 0;
+          out.allowedPackages = out.allowedPackages.split(',').map(x => x.trim()).filter(Boolean);
+          out.projects = out.projects.split('\n').map(x => x.trim()).filter(Boolean);
+          const secret = pw.getValue();
+          if (out.auth === 'wincred' && out.url && !secret && !(s && s.id === out.id && pwSaved && s.url === out.url && s.client === out.client && (s.user || '').toUpperCase() === out.user.toUpperCase())) {
+            err.setText(L('Hệ thống dùng Windows Credential Manager cần nhập mật khẩu một lần.')); err.setVisible(true); return;
+          }
+          try { await api('POST', '/api/system' + (s ? '?prev=' + encodeURIComponent(s.id) : ''), out); }
+          catch (e2) { err.setText(e2.message); err.setVisible(true); return; }
+          pw.setValue('');
+          if (out.auth === 'wincred' && out.url && secret) {
+            try { await api('POST', '/api/wincred?id=' + encodeURIComponent(out.id), { password: secret }); toast(L('Đã lưu mật khẩu của ') + out.id); }
+            catch (e3) { dlg.close(); await load(); showError(e3.message, L('Đã lưu hệ thống nhưng chưa lưu được mật khẩu: ') + out.id); return; }
+          } else toast(L('Đã lưu ') + out.id);
+          try { dlg.close(); await load(); }
+          catch (e2) { err.setText(e2.message); err.setVisible(true); }
+        } }),
+        endButton: new Button({ text: L('Hủy'), press: () => dlg.close() }),
+        afterClose: () => dlg.destroy() });
+      dlg.open();
+    }
+    function openPicker(id, field) {
+      const list = new List({ mode: 'MultiSelect', growing: true, growingThreshold: 200, noDataText: L('Tìm để xem package') });
+      const info = new Text({ text: L('Tìm package trên ') + id + L('. Lần đầu có thể cần bấm Allow trong KeePassXC.') }).addStyleClass('sapUiSmallMarginBottom');
+      const have = () => new Set(field.getValue().split(',').map(x => x.trim().toUpperCase()).filter(Boolean));
+      const search = new SearchField({ value: 'Z*', search: async () => {
+        list.setBusy(true); list.destroyItems();
+        try {
+          const r = await api('GET', '/api/packages?id=' + encodeURIComponent(id) + '&q=' + encodeURIComponent(search.getValue()));
+          const h = have();
+          for (const p of r.packages || []) list.addItem(new StandardListItem({ title: p.name, description: p.description, selected: h.has(p.name) }));
+          info.setText((r.packages || []).length + ' package' + (r.truncated ? L(' (còn nữa: thu hẹp mẫu tìm)') : '') + L('. Chọn để thêm, bỏ chọn để bớt.'));
+        } catch (e) { info.setText(e.message); }
+        list.setBusy(false);
+      } });
+      const dlg = new Dialog({ title: L('Chọn package'), contentWidth: '32rem', contentHeight: '28rem', content: [new VBox({ items: [search, info, list] }).addStyleClass('sapUiSmallMargin')],
+        beginButton: new Button({ text: L('Dùng các package đã chọn'), type: 'Emphasized', press: () => {
+          const shown = new Set(list.getItems().map(i => i.getTitle()));
+          const keep = [...have()].filter(x => !shown.has(x));
+          field.setValue([...keep, ...list.getSelectedItems().map(i => i.getTitle())].join(', ')); dlg.close();
+        } }),
+        endButton: new Button({ text: L('Đóng'), press: () => dlg.close() }), afterClose: () => dlg.destroy() });
+      dlg.open(); search.fireSearch();
+    }
+    async function openImport() {
+      let cands;
+      try { cands = await api('GET', '/api/import'); } catch (e) { msg(e.message, 'Error'); return; }
+      const list = new List({ mode: 'MultiSelect', noDataText: L('Không tìm thấy kết nối sca-m nào trong cấu hình Claude.') });
+      for (const c of cands.sort((a, b) => a.from.localeCompare(b.from))) {
+        const ok = !c.exists && !c.problem;
+        const it = new StandardListItem({ title: c.from + ' → ' + c.id, description: [kindOf(c.kind)[0], AUTHS[c.auth] || c.auth, c.hadPassword ? L('đang để mật khẩu trong cấu hình: sẽ lấy từ KeePassXC') : '', c.exists ? L('đã có') : '', c.problem || ''].filter(Boolean).join(' · '), selected: ok });
+        it.data('from', c.from); it.data('ok', ok);
+        list.addItem(it);
+      }
+      const dlg = new Dialog({ title: L('Nhập từ cấu hình Claude'), contentWidth: '40rem', content: [new MessageStrip({ text: L('Mật khẩu không được chép: kết nối nào đang dùng mật khẩu sẽ chuyển sang lấy từ KeePassXC.'), type: 'Information' }).addStyleClass('sapUiSmallMargin'), list],
+        beginButton: new Button({ text: L('Nhập các mục đã chọn'), type: 'Emphasized', press: async () => {
+          const from = list.getSelectedItems().filter(i => i.data('ok')).map(i => i.data('from'));
+          try { const r = await api('POST', '/api/import', { from }); dlg.close(); msg(L('Đã nhập ') + r.added + L(' kết nối. Hãy kiểm tra lại quyền và bấm "Thử kết nối".'), 'Success'); await load(); }
+          catch (e) { msg(e.message, 'Error'); }
+        } }),
+        endButton: new Button({ text: L('Đóng'), press: () => dlg.close() }), afterClose: () => dlg.destroy() });
+      dlg.open();
+    }
+
+    // ---------- projects -------------------------------------------------------------------
+    function buildProjectTab() {
+      P = {};
+      P.sel = new Select({ width: '16rem', change: e => { if (chat.busy) { P.sel.setSelectedKey(pjDir); toast(L('Claude đang trả lời: bấm Dừng trước khi đổi dự án.')); return; } pjDir = e.getParameter('selectedItem').getKey(); resetChat(); loadProject(); } });
+      P.status = new HBox({ alignItems: 'Center' });
+      P.dir = new Text().addStyleClass('sapUiTinyMarginTop');
+      P.problem = new MessageStrip({ type: 'Error', visible: false });
+      P.empty = new MessageStrip({ type: 'Information', text: L('Chưa có dự án nào. Bấm "Thêm dự án" để chọn thư mục.'), visible: false });
+      P.btnReload = new Button({ icon: 'sap-icon://refresh', text: L('Tải lại'), press: () => loadProjects() });
+      P.btnAdd = new Button({ icon: 'sap-icon://add-folder', text: L('Thêm dự án'), press: addProject });
+      P.btnDrop = new Button({ icon: 'sap-icon://less', text: L('Bỏ khỏi danh sách'), type: 'Transparent', press: dropProject });
+      const tb = new Toolbar({ style: 'Clear', content: [P.sel, P.status, new ToolbarSpacer(), P.btnReload, P.btnAdd, P.btnDrop] });
+
+      // sub tabs
+      P.props = new VBox();
+      P.tryPk = new Input({ placeholder: 'ZRAP_FUN_PF908', liveChange: tryName });
+      P.tryTy = new Select({ change: tryName });
+      P.tryNm = new Input({ placeholder: 'vd: ZI_SALES', liveChange: tryName });
+      P.tryRes = new ObjectStatus({ text: L('Nhập tên để kiểm tra theo quy tắc của package.') });
+      P.scSel = new Select({ change: () => { scId = P.scSel.getSelectedKey(); renderRules(); } });
+      P.scInfo = new Text();
+      P.rules = new Table({ columns: [new Column({ header: new Text({ text: L('Dùng') }), width: '5rem' }), new Column({ header: new Text({ text: L('Loại object') }) }), new Column({ header: new Text({ text: L('Tên mẫu') }) }), new Column({ header: new Text({ text: L('Nguồn') }), minScreenWidth: 'Tablet', demandPopin: true })] });
+      P.exc = new VBox();
+      const nameTab = new VBox({ items: [
+        new Title({ text: L('Thử tên object'), level: 'H4' }),
+        new FlexBox({ wrap: 'Wrap', alignItems: 'End', items: [
+          new VBox({ items: [new Label({ text: L('Package') }), P.tryPk] }).addStyleClass('sapUiSmallMarginEnd'),
+          new VBox({ items: [new Label({ text: L('Loại') }), P.tryTy] }).addStyleClass('sapUiSmallMarginEnd'),
+          new VBox({ items: [new Label({ text: L('Tên object') }), P.tryNm] }),
+        ] }),
+        new HBox({ items: [P.tryRes] }).addStyleClass('sapUiSmallMarginTopBottom'),
+        new Toolbar({ style: 'Clear', content: [new Title({ text: L('Quy tắc đặt tên'), level: 'H4' }), new ToolbarSpacer(), new Label({ text: L('Áp dụng cho') }), P.scSel] }),
+        P.scInfo, P.rules, P.exc,
+      ] });
+      P.guide = new VBox(); P.skills = new VBox(); P.tpls = new List(); P.hist = new List();
+      P.usDays = new SegmentedButton({ selectedKey: '30', items: [new SegmentedButtonItem({ key: '7', text: L('7 ngày') }), new SegmentedButtonItem({ key: '30', text: L('30 ngày') }), new SegmentedButtonItem({ key: 'all', text: L('Tất cả') })], selectionChange: loadUsage });
+      P.usage = new VBox();
+      P.sub = new IconTabBar({ expandable: false, headerMode: 'Inline', select: e => { if (e.getParameter('key') === 'usage') loadUsage(); }, items: [
+        P.fProps = new IconTabFilter({ key: 'props', text: L('Đề xuất'), icon: 'sap-icon://approvals', content: [P.props] }),
+        new IconTabFilter({ key: 'name', text: L('Đặt tên'), icon: 'sap-icon://text', content: [nameTab] }),
+        new IconTabFilter({ key: 'guide', text: L('Hướng dẫn'), icon: 'sap-icon://course-book', content: [new Text({ text: L('Claude đọc các mục này khi làm việc trong dự án. Muốn sửa: nói với Claude ở khung chat.') }).addStyleClass('sapUiSmallMarginBottom'), P.guide] }),
+        new IconTabFilter({ key: 'skill', text: L('Skill'), icon: 'sap-icon://learning-assistant', content: [new Text({ text: L('Skill là cách làm một việc cụ thể, Claude tự dùng khi gặp việc đó. Nằm trong .claude\\skills của dự án.') }).addStyleClass('sapUiSmallMarginBottom'), P.skills] }),
+        new IconTabFilter({ key: 'tpl', text: L('Template'), icon: 'sap-icon://document', content: [new Text({ text: L('File mẫu Claude dùng khi tạo tài liệu hoặc code mới. Nằm trong .sap\\templates; bản bị thay được giữ trong .sap\\templates\\.old.') }), P.tpls] }),
+        new IconTabFilter({ key: 'usage', text: L('Sử dụng'), icon: 'sap-icon://business-objects-experience', content: [new Toolbar({ style: 'Clear', content: [new Text({ text: L('Phiên Claude Code chạy trong thư mục dự án và thư mục con') }), new ToolbarSpacer(), P.usDays, new Button({ icon: 'sap-icon://refresh', tooltip: L('Tính lại'), press: loadUsage })] }), P.usage,
+          new Text({ text: L('Chi phí là ước tính theo giá API niêm yết. Dùng tài khoản Claude thì không bị tính tiền theo token: lượt dùng trừ vào hạn mức của gói. Các lệnh gọi nền của Claude Code không ghi trong lịch sử phiên, nên số thật cao hơn một chút.') }).addStyleClass('sapUiSmallMarginTop')] }),
+        new IconTabFilter({ key: 'hist', text: L('Lịch sử'), icon: 'sap-icon://history', content: [P.hist] }),
+      ] });
+
+      // chat
+      P.chatTitle = new Title({ text: 'Claude' });
+      P.model = new Select({ width: '8rem', selectedKey: 'sonnet', items: [new Item({ key: 'sonnet', text: 'Sonnet' }), new Item({ key: 'opus', text: 'Opus' }), new Item({ key: 'haiku', text: 'Haiku' })] });
+      P.chatNew = new Button({ text: L('Cuộc mới'), press: () => { if (!chat.busy) resetChat(); } });
+      P.chatUsage = new Text({ visible: false }).addStyleClass('sapUiTinyMargin');
+      P.log = new HTML({ content: '<div class="hubChatLog" id="hubLog"></div>', preferDOM: true });
+      P.scroll = new ScrollContainer({ height: '28rem', vertical: true, content: [P.log] });
+      P.files = new FlexBox({ wrap: 'Wrap' });
+      P.input = new TextArea({ rows: 3, width: '100%', placeholder: L('Ví dụ: Value help mới phải kết thúc bằng _VH') });
+      P.input.attachBrowserEvent('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); P.send.firePress(); } });
+      P.send = new Button({ text: L('Gửi'), type: 'Emphasized', icon: 'sap-icon://paper-plane', press: () => { if (chat.busy) { if (chat.ctl) chat.ctl.abort(); } else sendChat(P.input.getValue()); } });
+      P.attach = new Button({ text: L('Đính kèm file'), icon: 'sap-icon://attachment', press: attachFiles });
+      P.quick = new FlexBox({ wrap: 'Wrap', items: [
+        [L('Lấy quy tắc từ file đính kèm'), L('Đọc file đính kèm và so với bộ quy tắc hiện có. Đề xuất các quy tắc còn thiếu hoặc khác, mỗi quy tắc một đề xuất.')],
+        [L('Soạn skill viết BD/DD'), L('Soạn một skill cho việc viết BD/DD của dự án này, dựa trên docs.md và các file BD/DD đang có.')],
+        [L('Bộ quy tắc đang có những gì?'), L('Tóm tắt ngắn bộ quy tắc, skill và template hiện có của dự án.')],
+      ].map(([t, q]) => new Button({ text: t, type: 'Ghost', press: () => { if (!chat.busy) sendChat(q); } }).addStyleClass('sapUiTinyMarginEnd sapUiTinyMarginBottom')) });
+      P.chat = new Panel({ headerToolbar: new Toolbar({ content: [P.chatTitle, new ToolbarSpacer(), P.model, P.chatNew] }).addStyleClass('hubChatHead'), content: [
+        new MessageStrip({ text: L('Claude chạy trên máy bạn, bằng tài khoản Claude của bạn. Claude chỉ đọc thư mục dự án và soạn đề xuất: không sửa quy tắc, không gọi SAP, không chạy lệnh. Mọi thay đổi chờ bạn duyệt.'), type: 'Information' }),
+        P.chatUsage, P.scroll, P.quick, P.files, P.input,
+        new HBox({ justifyContent: 'SpaceBetween', items: [P.attach, P.send] }),
+      ], layoutData: new FlexItemData({ growFactor: 0, shrinkFactor: 0, baseSize: '28rem', maxWidth: '100%' }) });
+
+      P.body = new FlexBox({ alignItems: 'Start', wrap: 'Wrap', items: [new VBox({ items: [P.sub], layoutData: new FlexItemData({ growFactor: 1, baseSize: '30rem', minWidth: '0' }) }).addStyleClass('sapUiSmallMarginEnd'), P.chat] });
+      return new VBox({ items: [tb, P.dir, P.problem, P.empty, P.body] });
+    }
+
+    async function loadProjects() {
+      try { projects = await api('GET', '/api/projects'); } catch (err) { msg(err.message, 'Error'); return; }
+      if (!projects.some(p => p.dir === pjDir)) { pjDir = projects.length ? projects[0].dir : ''; resetChat(); }
+      P.sel.destroyItems(); projects.forEach(p => P.sel.addItem(new Item({ key: p.dir, text: p.name })));
+      P.sel.setSelectedKey(pjDir); P.sel.setVisible(projects.length > 0);
+      await loadProject();
+    }
+    const pq = o => '?' + new URLSearchParams({ dir: pjDir, ...o });
+    async function loadProject() {
+      pj = null;
+      if (pjDir) { try { pj = await api('GET', '/api/project' + pq()); } catch (err) { msg(err.message, 'Error'); } }
+      renderProject();
+    }
+    async function change(method, path, done) {
+      try { await api(method, path); toast(done); } catch (err) { msg(err.message, 'Error'); }
+      await loadProject();
+    }
+    function renderProject() {
+      const on = !!pj;
+      P.btnDrop.setVisible(on); P.btnReload.setVisible(on); P.body.setVisible(on); P.empty.setVisible(!on);
+      P.dir.setText(on ? pj.dir : '');
+      P.problem.setVisible(on && !!pj.problem); P.problem.setText(on && pj.problem ? L('File quy tắc có lỗi: ') + pj.problem : '');
+      P.status.destroyItems();
+      if (on && pj.status) P.status.addItem(new ObjectStatus({ text: pj.status === 'approved' ? L('Đã duyệt') + (pj.approved ? ' ' + pj.approved.slice(0, 10).split('-').reverse().join('/') : '') : L('Chưa duyệt'), state: pj.status === 'approved' ? 'Success' : 'Warning', inverted: true }).addStyleClass('sapUiTinyMarginEnd'));
+      if (on) pj.systems.forEach(s => P.status.addItem(new ObjectStatus({ text: s, inverted: true }).addStyleClass('sapUiTinyMarginEnd')));
+      if (!on) return;
+      P.chatTitle.setText('Claude · ' + pj.name);
+      P.fProps.setCount(pj.proposals.length ? String(pj.proposals.length) : '');
+      renderProposals(); renderChatCards();
+      // naming
+      if (pj.scopes.length) {
+        if (!pj.scopes.some(s => s.id === scId)) scId = pj.scopes[0].id;
+        P.scSel.destroyItems(); pj.scopes.forEach(s => P.scSel.addItem(new Item({ key: s.id, text: s.title || s.id }))); P.scSel.setSelectedKey(scId);
+        const keep = P.tryTy.getSelectedKey(), types = [...new Set(pj.scopes.flatMap(s => s.rules.map(r => r.type)))];
+        P.tryTy.destroyItems(); types.forEach(t => P.tryTy.addItem(new Item({ key: t, text: typeName(t) + ' (' + t + ')' })));
+        P.tryTy.setSelectedKey(types.includes(keep) ? keep : types.includes('DDLS') ? 'DDLS' : types[0]);
+        renderRules(); tryName();
+      } else { P.rules.destroyItems(); P.scInfo.setText(L('Dự án chưa có quy tắc đặt tên. Nhờ Claude soạn ở khung chat.')); }
+      // guidance
+      P.guide.destroyItems();
+      if (!pj.guidance.length) P.guide.addItem(new Text({ text: L('Chưa có rules.md hay docs.md.') }));
+      for (const g of pj.guidance) {
+        const lines = [];
+        for (const i of g.items) lines.push(i.kind === 'code' ? new HTML({ content: '<pre class="hubPre"></pre>', afterRendering: function () { this.getDomRef().textContent = i.text; } }) : new Text({ text: (i.kind === 'li' || i.kind === 'row' ? '• ' : '') + plain(i.text) }).addStyleClass('sapUiTinyMarginBottom'));
+        P.guide.addItem(new Panel({ expandable: true, headerText: plain(g.title) + '   ·   ' + g.file, content: lines }));
+      }
+      P.skills.destroyItems();
+      if (!pj.skills.length) P.skills.addItem(new Text({ text: L('Dự án chưa có skill riêng.') }));
+      for (const s of pj.skills) P.skills.addItem(new Panel({ expandable: true, headerText: s.name + ' — ' + (s.description || ''), content: [new HTML({ content: '<pre class="hubPre"></pre>', afterRendering: function () { this.getDomRef().textContent = s.content; } })] }));
+      P.tpls.destroyItems(); P.tpls.setNoDataText(L('Dự án chưa có template.'));
+      for (const t of pj.templates) P.tpls.addItem(new StandardListItem({ title: t.name, icon: 'sap-icon://document', description: kb(t.size) + L(' · cập nhật ') + t.modified + (t.old ? ' · ' + t.old + L(' bản trước trong .old') : '') }));
+      P.hist.destroyItems(); P.hist.setNoDataText(L('Chưa có thay đổi nào qua trang này.'));
+      for (const h of pj.history) P.hist.addItem(new StandardListItem({ title: h, icon: 'sap-icon://history' }));
+    }
+    const kb = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+
+    function proposalItem(p) {
+      const scope = id => ((pj.scopes || []).find(s => s.id === id) || {}).title || id;
+      const rule = r => r.sameAs ? L('cùng tên với ') + typeName(r.sameAs) : (r.example || '') + '   ' + r.pattern;
+      const rows = [];
+      const line = (text, state, mono) => { const o = new ObjectStatus({ text, state: state || 'None' }); if (mono) o.addStyleClass('hubMono'); rows.push(o); };
+      if (p.naming) { line(L('Đặt tên ') + typeName(p.naming.type) + ' · ' + scope(p.naming.scope)); if (p.current) line('− ' + rule(p.current), 'Error', true); line('+ ' + rule(p.naming), 'Success', true); if (p.naming.note) line(p.naming.note); }
+      if (p.exception) { line(L('Giữ nguyên tên · ') + scope(p.exception.scope)); line('+ ' + p.exception.name, 'Success', true); }
+      if (p.text) { line(p.text.file + (p.text.section && !p.text.old ? ' · ' + p.text.section : '')); if (p.text.old) line('− ' + p.text.old, 'Error'); if (p.text.new) line('+ ' + p.text.new, 'Success'); }
+      if (p.skill) { line('Skill ' + p.skill.name + (p.replaces ? L(' · thay skill đang có') : L(' · skill mới'))); rows.push(new Panel({ expandable: true, headerText: L('Xem nội dung'), content: [new HTML({ content: '<pre class="hubPre"></pre>', afterRendering: function () { this.getDomRef().textContent = p.skill.content; } })] })); }
+      if (p.template) { line('Template ' + p.template.name + (p.replaces ? L(' · thay file đang có (bản cũ giữ trong .old)') : L(' · file mới'))); if (p.template.copyFrom) line(L('+ Sao chép từ ') + p.template.copyFrom + (p.size ? ' (' + kb(p.size) + ')' : ''), 'Success'); else rows.push(new Panel({ expandable: true, headerText: L('Xem nội dung'), content: [new HTML({ content: '<pre class="hubPre"></pre>', afterRendering: function () { this.getDomRef().textContent = p.template.content; } })] })); }
+      if (p.reason) line(L('Lý do: ') + p.reason);
+      if (p.problem) line(L('Không áp dụng được: ') + p.problem, 'Error');
+      const decide = yes => async e => {
+        e.getSource().setEnabled(false);
+        try { await api('POST', '/api/project/proposal' + pq({ id: p.id, hash: p.hash, accept: yes })); chat.decided[p.id] = yes ? L('Đã duyệt') : L('Đã từ chối'); toast((yes ? L('Đã duyệt: ') : L('Đã từ chối: ')) + p.title); }
+        catch (err) { msg(err.message, 'Error'); }
+        await loadProject();
+      };
+      return new VBox({ items: [
+        new Title({ text: p.title || p.id, level: 'H5', wrapping: true }),
+        new VBox({ items: rows }).addStyleClass('sapUiTinyMarginTopBottom'),
+        new HBox({ items: [new Button({ text: L('Duyệt'), icon: 'sap-icon://accept', type: 'Accept', enabled: !p.problem, press: decide(true) }), new Button({ text: L('Từ chối'), icon: 'sap-icon://decline', type: 'Reject', press: decide(false) }).addStyleClass('sapUiTinyMarginBegin')] }),
+      ] }).addStyleClass('sapUiSmallMargin');
+    }
+    function renderProposals() {
+      P.props.destroyItems();
+      if (!pj.proposals.length) { P.props.addItem(new MessageStrip({ text: L('Không có đề xuất nào. Nói với Claude ở khung chat để thêm hoặc sửa quy tắc, skill, template.'), type: 'Information' })); return; }
+      P.props.addItem(new List({ items: pj.proposals.map(p => new CustomListItem({ content: [proposalItem(p)] })) }));
+    }
+    function renderRules() {
+      const s = pj.scopes.find(x => x.id === scId);
+      P.scInfo.setText('Package: ' + (s.packages || []).join(', ') + (s.default ? L(', và mọi package chưa có bộ riêng') : ''));
+      P.rules.destroyItems();
+      for (const r of s.rules) P.rules.addItem(new ColumnListItem({ cells: [
+        new Switch({ state: !r.off, customTextOn: ' ', customTextOff: ' ', change: () => change('POST', '/api/project/rule' + pq({ scope: s.id, type: r.type, on: !!r.off }), (r.off ? L('Đã bật') : L('Đã tắt')) + L(' quy tắc ') + typeName(r.type)) }),
+        new VBox({ items: [new Text({ text: typeName(r.type) }), new Text({ text: r.type }).addStyleClass('hubMono')] }),
+        new VBox({ items: [new Text({ text: r.sameAs ? L('Cùng tên với ') + typeName(r.sameAs) : (r.example || r.pattern), tooltip: r.pattern }).addStyleClass(r.sameAs ? '' : 'hubMono'), r.note ? new Text({ text: r.note }) : new Text()] }),
+        new Text({ text: r.source || '' }),
+      ] }));
+      P.exc.destroyItems();
+      if (s.exceptions && s.exceptions.length) P.exc.addItem(new Panel({ expandable: true, headerText: L('Tên cũ được giữ nguyên (') + s.exceptions.length + ' object)', content: [new Text({ text: s.exceptions.join('\n') }).addStyleClass('hubMono')] }));
+    }
+    const skipWhy = { local: L('Package cục bộ ($), không kiểm tra.'), ignored: L('Package này được bỏ qua, không kiểm tra.'), generated: L('Object tự sinh, không kiểm tra.'), exception: L('Tên cũ được giữ nguyên.'), off: L('Quy tắc này đang tắt.'), none: L('Chưa có quy tắc cho loại này.') };
+    let trySeq = 0, tryTimer = 0;
+    function tryName() {
+      clearTimeout(tryTimer);
+      tryTimer = setTimeout(async () => {
+        const seq = ++trySeq, name = P.tryNm.getValue().trim();
+        if (!name) { P.tryRes.setText(L('Nhập tên để kiểm tra theo quy tắc của package.')); P.tryRes.setState('None'); return; }
+        try {
+          const v = await api('GET', '/api/project/check' + pq({ package: P.tryPk.getValue(), type: P.tryTy.getSelectedKey(), name }));
+          if (seq !== trySeq) return;
+          if (v.result === 'ok') { P.tryRes.setText(L('Đúng quy tắc · ') + v.title); P.tryRes.setState('Success'); P.tryRes.setIcon('sap-icon://sys-enter-2'); }
+          else if (v.result === 'bad') { P.tryRes.setText(L('Sai quy tắc · tên mẫu: ') + (v.example || '') + ' · ' + (v.title || '')); P.tryRes.setState('Error'); P.tryRes.setIcon('sap-icon://error'); }
+          else { P.tryRes.setText((skipWhy[v.why] || L('Không kiểm tra.')) + (v.title ? ' · ' + v.title : '')); P.tryRes.setState('Information'); P.tryRes.setIcon('sap-icon://information'); }
+        } catch (err) { if (seq === trySeq) { P.tryRes.setText(err.message); P.tryRes.setState('Error'); } }
+      }, 200);
+    }
+    function addProject() {
+      const inp = new Input({ placeholder: 'D:\\du-an', width: '25rem' }), err = new MessageStrip({ type: 'Error', visible: false });
+      const pick = new Button({ icon: 'sap-icon://open-folder', text: L('Chọn thư mục…'), press: async () => {
+        pick.setEnabled(false); err.setVisible(false); toast(L('Hộp thoại chọn thư mục đang mở trên Windows (có thể nằm sau cửa sổ này).'));
+        try { const r = await api('POST', '/api/pickfolder?' + new URLSearchParams({ start: inp.getValue(), title: L('Chọn thư mục dự án') })); if (r.dir) inp.setValue(r.dir); }
+        catch (e) { err.setText(e.message); err.setVisible(true); }
+        finally { pick.setEnabled(true); }
+      } }).addStyleClass('sapUiTinyMarginBegin');
+      const dlg = new Dialog({ title: L('Thêm dự án'), contentWidth: '36rem', content: [new VBox({ items: [new Label({ text: L('Đường dẫn đầy đủ của thư mục dự án'), required: true }), new HBox({ alignItems: 'Center', items: [inp, pick] }), new Text({ text: L('Quy tắc nằm trong thư mục con .sap của dự án. Thêm vào đây không tạo hay sửa file nào.') }).addStyleClass('sapUiSmallMarginTop'), err] }).addStyleClass('sapUiSmallMargin')],
+        beginButton: new Button({ text: L('Thêm'), type: 'Emphasized', press: async () => {
+          try { const r = await api('POST', '/api/projects?' + new URLSearchParams({ dir: inp.getValue() })); if (r.dir !== pjDir) resetChat(); pjDir = r.dir; dlg.close(); await loadProjects(); }
+          catch (e) { err.setText(e.message); err.setVisible(true); }
+        } }),
+        endButton: new Button({ text: L('Hủy'), press: () => dlg.close() }), afterClose: () => dlg.destroy() });
+      dlg.open();
+    }
+    function dropProject() {
+      MessageBox.confirm(L('Bỏ ') + pj.name + L(' khỏi danh sách? File quy tắc trong thư mục dự án vẫn giữ nguyên.'), { onClose: async a => {
+        if (a !== MessageBox.Action.OK) return;
+        try { await api('DELETE', '/api/projects' + pq()); toast(L('Đã bỏ khỏi danh sách')); } catch (err) { msg(err.message, 'Error'); }
+        await loadProjects();
+      } });
+    }
+
+    // ---------- usage ----------------------------------------------------------------------
+    let usSeq = 0;
+    async function loadUsage() {
+      if (!pjDir) return;
+      const seq = ++usSeq;
+      P.usage.destroyItems(); P.usage.addItem(new BusyIndicator({ text: L('Đang đọc lịch sử các phiên') }));
+      let u;
+      try { u = await api('GET', '/api/project/usage' + pq({ days: P.usDays.getSelectedKey() })); } catch (err) { if (seq === usSeq) { P.usage.destroyItems(); P.usage.addItem(new MessageStrip({ text: err.message, type: 'Error' })); } return; }
+      if (seq !== usSeq) return;
+      P.usage.destroyItems();
+      if (!u.sessionCount) { P.usage.addItem(new MessageStrip({ text: L('Chưa có phiên Claude nào trong khoảng này.'), type: 'Information' })); return; }
+      const T = u.total;
+      const tile = (header, value, scale) => new GenericTile({ header, frameType: 'OneByOne', tileContent: [new TileContent({ content: new NumericContent({ value, scale: scale || '', withMargin: false }) })] }).addStyleClass('sapUiTinyMarginEnd sapUiTinyMarginBottom');
+      const short = n => n >= 1e9 ? [dec(n / 1e9, 2), L('tỷ')] : n >= 1e6 ? [dec(n / 1e6, 1), 'tr'] : n >= 1e3 ? [dec(n / 1e3, 0), 'k'] : [String(n), ''];
+      P.usage.addItem(new FlexBox({ wrap: 'Wrap', items: [
+        tile(L('Token tổng'), ...short(allTok(T))), tile(L('Token đầu ra'), ...short(T.out)), tile(L('Đọc từ cache'), ...short(T.cacheRead)),
+        tile(L('Chi phí ước tính'), dec(Math.round(T.cost), 0), 'USD'), tile(L('Số phiên'), String(u.sessionCount)),
+      ] }));
+      const mk = (cols, rows) => new Table({ columns: cols.map((c, i) => new Column({ header: new Text({ text: c }), hAlign: i ? 'End' : 'Begin' })), items: rows.map(r => new ColumnListItem({ cells: r })) });
+      P.usage.addItem(new Title({ text: L('Theo model'), level: 'H4' }).addStyleClass('sapUiSmallMarginTop'));
+      P.usage.addItem(mk([L('Model'), L('Vào'), L('Ra'), L('Đọc cache'), L('Ghi cache'), L('Chi phí')], u.models.map(m => [new Text({ text: modelName(m.model) }), new Text({ text: tok(m.in) }), new Text({ text: tok(m.out) }), new Text({ text: tok(m.cacheRead) }), new Text({ text: tok(m.cacheWrite) }), new Text({ text: m.unpriced ? L('chưa có giá') : usd(m.cost) })])));
+      P.usage.addItem(new Title({ text: L('Theo ngày'), level: 'H4' }).addStyleClass('sapUiSmallMarginTop'));
+      const max = Math.max(...u.byDay.map(d => d.cost), 1e-9);
+      P.usage.addItem(new VBox({ items: u.byDay.slice(-31).map(d => new HBox({ alignItems: 'Center', items: [
+        new Text({ text: d.day.slice(5).split('-').reverse().join('/'), width: '3.5rem' }),
+        new ProgressIndicator({ percentValue: Math.max(1, 100 * d.cost / max), displayValue: usd(d.cost) + ' · ' + tok(allTok(d)) + ' token', state: 'Information', width: '30rem' }),
+      ] })) }));
+      P.usage.addItem(new Title({ text: L('Theo phiên'), level: 'H4' }).addStyleClass('sapUiSmallMarginTop'));
+      P.usage.addItem(mk([L('Phiên'), L('Lần cuối'), L('Token'), L('Chi phí')], u.sessions.map(s => [
+        new VBox({ items: [new Text({ text: s.title || s.id.slice(0, 8) }), new Text({ text: s.source + ' · ' + s.models.map(modelName).join(', ') })] }),
+        new Text({ text: s.last }), new Text({ text: tok(allTok(s)) }), new Text({ text: usd(s.cost) })])));
+      P.usage.addItem(new Text({ text: L('Tính lúc ') + u.scanned + L(' từ ') + u.files + L(' file lịch sử') + (u.sessionCount > u.sessions.length ? L('; bảng chỉ hiện ') + u.sessions.length + L(' phiên gần nhất.') : '.') }).addStyleClass('sapUiSmallMarginTop'));
+    }
+
+    // ---------- chat -------------------------------------------------------------------------
+    const logEl = () => document.getElementById('hubLog');
+    const scrollDown = () => setTimeout(() => P.scroll.scrollTo(0, 1e6, 0), 0);
+    function say(cls, text) { const d = document.createElement('div'); d.className = cls; d.textContent = text; logEl().append(d); scrollDown(); return d; }
+    function resetChat() {
+      if (chat.ctl) chat.ctl.abort();
+      Object.assign(chat, { session: '', busy: false, ctl: null, files: [], decided: {}, total: null });
+      P.chatUsage.setVisible(false);
+      const l = logEl(); if (l) { l.replaceChildren(); say('hubMsg ai', L('Chào bạn. Mình giúp thêm hoặc sửa quy tắc, lưu ý, skill và template của dự án này. Mỗi thay đổi mình soạn thành đề xuất để bạn duyệt.')); }
+      renderFiles(); setBusy(false);
+    }
+    function setBusy(b) {
+      chat.busy = b;
+      P.send.setText(b ? L('Dừng') : L('Gửi')); P.send.setType(b ? 'Reject' : 'Emphasized'); P.send.setIcon(b ? 'sap-icon://stop' : 'sap-icon://paper-plane');
+      [P.attach, P.chatNew, P.model, ...P.quick.getItems()].forEach(c => c.setEnabled(!b));
+    }
+    function renderFiles() {
+      P.files.destroyItems();
+      chat.files.forEach((f, i) => P.files.addItem(new Button({ text: f.name, icon: 'sap-icon://attachment', type: 'Transparent', tooltip: L('Bỏ ') + f.name, press: () => { chat.files.splice(i, 1); renderFiles(); } })));
+    }
+    function attachFiles() {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true;
+      inp.onchange = async () => {
+        for (const f of inp.files) {
+          const line = say('hubStep', L('Đang tải ') + f.name + '…');
+          try {
+            const r = await fetch('/api/project/upload' + pq({ name: f.name }), { method: 'POST', headers: { 'X-Hub-Key': key }, body: f });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || L('Lỗi ') + r.status);
+            chat.files.push({ name: f.name, path: d.path, text: d.text });
+            line.textContent = L('✓ Đã lưu ') + d.path + (d.text ? L(' (kèm bản chữ cho Claude đọc)') : '') + (d.warning ? ' · ' + d.warning : '');
+          } catch (err) { line.className = 'hubStep bad'; line.textContent = '✗ ' + f.name + ': ' + err.message; }
+        }
+        renderFiles();
+      };
+      inp.click();
+    }
+    function chatCard(id, title) {
+      const box = document.createElement('div'); box.dataset.pid = id; box.dataset.title = title; box.style.alignSelf = 'stretch'; logEl().append(box);
+    }
+    function renderChatCards() {
+      const l = logEl(); if (!l) return;
+      for (const slot of l.querySelectorAll('[data-pid]')) {
+        const p = pj.proposals.find(x => x.id === slot.dataset.pid);
+        if (slot._ctl) { slot._ctl.destroy(); slot._ctl = null; }
+        if (p) { const ctl = proposalItem(p); slot.replaceChildren(); ctl.placeAt(slot); slot._ctl = ctl; continue; }
+        slot.className = 'hubStep'; slot.textContent = '✓ ' + (chat.decided[slot.dataset.pid] || L('Đã xử lý')) + ': ' + slot.dataset.title;
+        delete slot.dataset.pid;
+      }
+    }
+    const toolWords = { Read: L('Đọc'), Glob: L('Tìm file'), Grep: L('Tìm trong file'), Write: L('Ghi') };
+    async function sendChat(text) {
+      text = (text || '').trim();
+      if (!text || chat.busy || !pj) return;
+      const files = chat.files.map(f => f.text ? f.path + L(' (đọc bản chữ ') + f.text + ')' : f.path);
+      const message = files.length ? text + L('\n\nFile đính kèm:\n') + files.map(f => '- ' + f).join('\n') : text;
+      say('hubMsg me', text + (files.length ? '\n📎 ' + chat.files.map(f => f.name).join(', ') : ''));
+      P.input.setValue(''); chat.files = []; renderFiles();
+      const before = new Set(pj.proposals.map(p => p.id)), dir = pjDir;
+      chat.ctl = new AbortController(); setBusy(true);
+      let wait = say('hubStep', L('Claude đang làm…'));
+      try {
+        const r = await fetch('/api/project/chat' + pq(), { method: 'POST', signal: chat.ctl.signal, headers: { 'X-Hub-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, session: chat.session, model: P.model.getSelectedKey() }) });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || L('Lỗi ') + r.status); }
+        const reader = r.body.getReader(), dc = new TextDecoder(); let buf = '';
+        for (;;) {
+          const { value, done } = await reader.read(); if (done) break;
+          buf += dc.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i); buf = buf.slice(i + 1);
+            if (!line.trim()) continue;
+            const e = JSON.parse(line);
+            if (e.t === 'session') { chat.session = e.text; continue; }
+            if (wait) { wait.remove(); wait = null; }
+            if (e.t === 'text') say('hubMsg ai', plain(e.text));
+            else if (e.t === 'tool') say('hubStep', '· ' + (toolWords[e.name] || e.name) + ' ' + (e.text || ''));
+            else if (e.t === 'denied') say('hubStep bad', e.text === 'denied' ? L('✗ Không được phép: ') + (e.name || '') : '✗ ' + (e.name || '') + ': ' + (e.text || L('lỗi')));
+            else if (e.t === 'guard') say('hubStep bad', L('✗ Claude đã đổi file ngoài đề xuất; trang đã trả lại như cũ: ') + e.files.join(', '));
+            else if (e.t === 'error') say('hubStep bad', '✗ ' + (e.text === 'stopped' ? L('Đã dừng.') : e.text));
+            else if (e.t === 'done' && e.usage) {
+              const keys = ['in', 'out', 'cacheRead', 'cacheWrite', 'cost'], cum = e.usage, prev = chat.total;
+              const same = prev && prev.session === chat.session && keys.every(k => (cum[k] || 0) >= prev[k]);
+              const turn = {}; for (const k of keys) turn[k] = (cum[k] || 0) - (same ? prev[k] : 0);
+              say('hubStep', '✓ ' + (e.model || '').split(', ').filter(Boolean).map(modelName).join(', ') + L(' · vào ') + tok(turn.in) + L(' · ra ') + tok(turn.out) + L(' · cache đọc ') + tok(turn.cacheRead) + L(' · cache ghi ') + tok(turn.cacheWrite) + ' · ' + usd(turn.cost));
+              chat.total = { session: chat.session, n: (prev ? prev.n : 0) + 1 };
+              for (const k of keys) chat.total[k] = (cum[k] || 0) + (same || !prev ? 0 : prev[k]);
+              P.chatUsage.setText(L('Cuộc này: ') + chat.total.n + L(' lượt · ') + tok(allTok(chat.total)) + L(' token · ') + usd(chat.total.cost) + L(' (ước tính theo giá API)')); P.chatUsage.setVisible(true);
+            }
+          }
+        }
+      } catch (err) {
+        say('hubStep bad', err.name === 'AbortError' ? L('✗ Đã dừng.') : '✗ ' + err.message);
+      } finally {
+        if (wait) wait.remove();
+        chat.ctl = null; setBusy(false);
+        if (dir === pjDir) {
+          await loadProject();
+          for (const p of (pj ? pj.proposals : []).filter(p => !before.has(p.id))) chatCard(p.id, p.title || p.id);
+          renderChatCards(); scrollDown();
+        }
+      }
+    }
+    P.scroll.addEventDelegate({ onAfterRendering: () => { const l = logEl(); if (l && !l.childElementCount) resetChat(); } });
+
+    if (key) load();
+  });
+});
+</script>
+</body>
+</html>

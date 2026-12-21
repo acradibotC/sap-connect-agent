@@ -1,0 +1,14 @@
+{
+  "name": "fiori-e2e",
+  "private": true,
+  "scripts": {
+    "setup": "playwright test --project=setup",
+    "test": "playwright test --project=regression",
+    "report": "playwright show-report results/html"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^20.19.0",
+    "typescript": "~5.9.3"
+  }
+}

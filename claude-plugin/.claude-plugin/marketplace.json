@@ -1,0 +1,13 @@
+{
+  "name": "vsp-local",
+  "owner": { "name": "vsp" },
+  "metadata": { "description": "Plugins built from this sca-m checkout." },
+  "plugins": [
+    {
+      "name": "sap-connect",
+      "source": "./sap-connect",
+      "description": "Every SAP system through one MCP server: connections managed on a local page, passwords from KeePassXC, systems scoped per project.",
+      "version": "0.1.47"
+    }
+  ]
+}

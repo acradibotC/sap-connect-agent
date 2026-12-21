@@ -1,0 +1,25 @@
+{
+  "description": "Refuses Edit, Write and shell commands that would change the SAP connection list; the user changes it on the management page.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sca-m.exe",
+            "args": [
+              "hub",
+              "guard"
+            ],
+            "onFailure": "block",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "modules": [
+    "./register.tsx"
+  ]
+}
