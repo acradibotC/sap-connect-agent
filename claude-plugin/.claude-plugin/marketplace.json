@@ -7,7 +7,7 @@
       "name": "sap-connect",
       "source": "./sap-connect",
       "description": "Every SAP system through one MCP server: connections managed on a local page, passwords from KeePassXC, systems scoped per project.",
-      "version": "0.1.49"
+      "version": "0.1.50"
     }
   ]
 }
