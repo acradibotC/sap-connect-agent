@@ -22,6 +22,15 @@ Show it and wait for the user's yes before writing code.
 
 - One case, one reason to fail. Normal case, each rule, each error case, the borders of each range (0, 1, max, empty, initial).
 - "From" is the place in the DD (sheet and row) or the line of code. A rule of the DD with no case, and a case with no rule, are both named.
+- Once the user agrees, write the list to `.sap/unit-tests/<CLASS>.json` in the project, and keep it current: add `test` to a case when its test method exists.
+
+  ```json
+  {"class": "ZCL_X", "source": "DD_003.xlsx", "cases": [
+    {"no": "1", "method": "rate", "case": "empty cart gives 0", "given": "no items", "expected": "0", "from": "sheet Class, row 12", "test": "LTCL_CALC=>RATE_IS_ZERO_FOR_EMPTY_CART"}
+  ]}
+  ```
+
+  The panel of the plugin `sap-unit-test-panel` shows this list beside each run: which case has a test, which passed, which failed. A case without `test` shows as not yet tested, so do not invent one.
 - What cannot be tested as a unit (needs a real document, another system, a user's authorization) is listed apart, with the reason. Do not fake it.
 
 ## 3. Writing the test class
@@ -84,7 +93,8 @@ A dependency created inside a method (`NEW zcl_dep( )`, a direct call of a funct
 SAP(action="test", target="CLAS ZCL_X", params={"object_url": "/sap/bc/adt/oo/classes/zcl_x"})
 ```
 
-- The answer is JSON: `ok`, `counts` (classes, methods, passed, failed, notRun), and per method its alerts. `"only_failures": true` for a long run.
+- The answer is JSON: `ok`, `counts` (classes, methods, passed, failed, notRun), and per method its alerts.
+- The first run of a class, and the run a report is made from, are in full, so every test has its own result. In between, while fixing, `"only_failures": true` keeps the answer short.
 - A failed assertion may say only "Different values": give each `assert` a `msg` that names the case, and read the line in `at`.
 - Titles and details come in the logon language of the system; go by `kind`, the method name and `at`, not by the wording.
 - `ok` is false when no test method ran or a class was not run (risk level, duration): read `note`; that is not a pass.
@@ -95,6 +105,12 @@ SAP(action="test", target="CLAS ZCL_X", params={"object_url": "/sap/bc/adt/oo/cl
 
 Tell the user, from the last run: cases planned, written, passed, failed, not run, and what could not be tested as a unit. A result is what the tool answered, not what the code should do.
 
-An Excel list or report, when asked for: the project's template (`.sap/templates`, skill `excel-spec-writer`); one row per case with its number, the test method, the result, the date of the run and the message of a failure. No template: ask for one, or give the table as Markdown.
+Excel files, when asked for, are made from the project's templates (`.sap/templates`, skill `excel-spec-writer`), and from `.sap/unit-tests/<CLASS>.json` and the last full run:
+
+- **Test cases:** one row per case: number, method under test, case, given, expected, where it comes from.
+- **Test data:** one row per case and input: the values the test uses, and for a double the rows put into it. Values taken from a system say which system.
+- **Report:** one row per case with the test method, the result, the date of the run and the message of a failure; a case without a test says so.
+
+No template for one of them: ask for it, or give the table as Markdown. Never fill a result in that no run gave.
 
 Throwaway objects made for a trial go in `$TMP` and are deleted afterwards; say what was created and what was removed. A system without `$TMP` (ABAP Cloud): only in a package the user names. Ask the system first whether a write there is recorded in a transport (`SAP(action="system", params={"type": "get_transport_info", "object_url": ..., "dev_class": ...})`); when it is, the user names the request, never pick one from the list.
