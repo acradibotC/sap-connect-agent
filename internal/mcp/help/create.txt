@@ -48,3 +48,12 @@ Class test include:
 High-level create (with source):
   SAP(action="create", target="PROGRAM", params={"program_name": "ZTEST", "description": "Test", "package_name": "$TMP", "source": "REPORT ztest."})
   SAP(action="create", target="CLASS_WITH_TESTS", params={"class_name": "ZCL_TEST", "description": "Test", "package_name": "$TMP", "class_source": "...", "test_source": "..."})
+
+IAM on ABAP Cloud (what makes a published service or app usable by a business role):
+  SAP(action="create", target="IAM_APP ZIA_MY_APP", params={"description": "My app", "package_name": "ZDEMO", "app_type": "EXT"})
+      creates, activates and publishes an IAM app (SIA6). app_type EXT (default) or IBS; "secondary_id" for an IBS app.
+  SAP(action="create", target="IAM_CATALOG ZBC_MY_APP", params={"description": "My catalog", "package_name": "ZDEMO"})
+      creates, activates and publishes a business catalog (SIA1).
+  SAP(action="create", target="IAM_ASSIGNMENT", params={"business_catalog": "ZBC_MY_APP", "iam_app": "ZIA_MY_APP", "package_name": "ZDEMO"})
+      puts the app into the catalog (SIA7); both must exist and be published. Then add the catalog to a business role (Maintain Business Roles).
+  All three take "transport" for a transportable package and "skip_activation".

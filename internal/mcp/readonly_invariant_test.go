@@ -601,6 +601,7 @@ func routeTable(s *Server) map[string]routeFunc {
 		"routeDevToolsAction":       s.routeDevToolsAction,
 		"routeATCAction":            s.routeATCAction,
 		"routeCRUDAction":           s.routeCRUDAction,
+		"routeIAMAction":            s.routeIAMAction,
 		"routeClassIncludeAction":   s.routeClassIncludeAction,
 		"routeWorkflowAction":       s.routeWorkflowAction,
 		"routeFileIOAction":         s.routeFileIOAction,

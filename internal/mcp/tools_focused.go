@@ -137,12 +137,6 @@ func focusedToolSet() map[string]bool {
 		"ListTransports": true, // List transport requests
 		"GetTransport":   true, // Get transport details with objects
 
-		// gCTS is deliberately absent. Its tools name nothing: registerGCTSTools
-		// is never called, so the four entries that used to sit here whitelisted
-		// tools that no mode registers — which reads as a capability that is
-		// present and switched off, rather than one that was never wired up.
-		// The handlers still exist (internal/mcp/handlers_gcts.go, pkg/adt/gcts.go);
-		// connecting or deleting them is an open decision.
 
 		// Git/abapGit Integration (via ZADT_VSP WebSocket)
 		"GitTypes":  true, // List 158 supported object types

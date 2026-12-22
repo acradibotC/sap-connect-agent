@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/acradibotC/sap-connect-agent/pkg/adt"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
 )
 
 // registerIAMTools registers the identity and access management tools.
@@ -497,4 +498,31 @@ func isTimeout(err error) bool {
 	return strings.Contains(s, "context deadline exceeded") ||
 		strings.Contains(s, "Client.Timeout") ||
 		strings.Contains(s, "timeout")
+}
+
+// iamTargets are the IAM objects SAP(action="create") makes, by target. They
+// were tools of expert mode only, and the one mode that ships could not reach
+// them: an app published on ABAP Cloud stayed unauthorized.
+func (s *Server) iamTargets() map[string]server.ToolHandlerFunc {
+	return map[string]server.ToolHandlerFunc{
+		"IAM_CATALOG":    s.handleCreateBusinessCatalog,
+		"IAM_APP":        s.handleCreateIAMApp,
+		"IAM_ASSIGNMENT": s.handleAssignIAMAppToCatalog,
+	}
+}
+
+// routeIAMAction routes SAP(action="create", target="IAM_CATALOG|IAM_APP|IAM_ASSIGNMENT [name]").
+func (s *Server) routeIAMAction(ctx context.Context, action, objectType, objectName string, params map[string]any) (*mcp.CallToolResult, bool, error) {
+	if action != "create" {
+		return nil, false, nil
+	}
+	handler, ok := s.iamTargets()[objectType]
+	if !ok {
+		return nil, false, nil
+	}
+	if objectName != "" && firstParam(params, "name") == "" {
+		params = copyParams(params)
+		params["name"] = objectName
+	}
+	return s.callHandler(ctx, handler, params)
 }

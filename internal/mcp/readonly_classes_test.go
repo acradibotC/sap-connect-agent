@@ -278,6 +278,7 @@ var readOnlyClasses = map[string]surfaceClass{
 	"SAP create DOMA": clsMutate, "SAP create DTEL": clsMutate, "SAP create STRUCT": clsMutate,
 	"SAP create APPEND": clsMutate, "SAP create CLAS_TEST_INCLUDE": clsMutate, "SAP create PROGRAM": clsMutate,
 	"SAP create CLASS_WITH_TESTS": clsMutate, "SAP create UI5_APP": clsMutate,
+	"SAP create IAM_CATALOG": clsMutate, "SAP create IAM_APP": clsMutate, "SAP create IAM_ASSIGNMENT": clsMutate,
 	"SAP delete OBJECT": clsMutate, "SAP delete (no target)": clsMutate,
 	"SAP delete PROG by name": clsMutate, "SAP delete FUNC by name": clsMutate,
 	"SAP delete UI5_FILE": clsMutate, "SAP delete UI5_APP": clsMutate,
@@ -634,6 +635,9 @@ func actionCases() []actionCase {
 		{Name: "SAP create PROGRAM", Action: "create", Target: "PROGRAM", Like: "CreateAndActivateProgram"},
 		{Name: "SAP create CLASS_WITH_TESTS", Action: "create", Target: "CLASS_WITH_TESTS", Like: "CreateClassWithTests"},
 		{Name: "SAP create UI5_APP", Action: "create", Target: "UI5_APP", Like: "UI5CreateApp"},
+		{Name: "SAP create IAM_CATALOG", Action: "create", Target: "IAM_CATALOG", Like: "CreateBusinessCatalog"},
+		{Name: "SAP create IAM_APP", Action: "create", Target: "IAM_APP", Like: "CreateIAMApp"},
+		{Name: "SAP create IAM_ASSIGNMENT", Action: "create", Target: "IAM_ASSIGNMENT", Like: "AssignIAMAppToCatalog"},
 
 		// delete
 		{Name: "SAP delete OBJECT", Action: "delete", Target: "OBJECT", Like: "DeleteObject"},

@@ -90,6 +90,7 @@ func (s *Server) handleUniversalTool(ctx context.Context, request mcp.CallToolRe
 		s.routeCodeIntelAction,
 		s.routeDevToolsAction,
 		s.routeATCAction,
+		s.routeIAMAction,
 		s.routeCRUDAction,
 		s.routeClassIncludeAction,
 		s.routeWorkflowAction,
