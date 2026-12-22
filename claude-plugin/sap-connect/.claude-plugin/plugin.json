@@ -1,6 +1,6 @@
 {
   "name": "sap-connect",
-  "version": "0.1.50",
+  "version": "0.1.51",
   "author": { "name": "acradibotC (Nguyen Tuan Anh)" },
   "description": "Every SAP system through one MCP server: connections managed on a local page, passwords from KeePassXC, systems scoped per project.",
   "types": "./types/index.d.ts"
