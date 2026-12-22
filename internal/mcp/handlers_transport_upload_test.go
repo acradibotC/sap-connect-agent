@@ -77,7 +77,7 @@ func uploadServer(t *testing.T, cfg func(*Config)) (*Server, *uploadFakeWS) {
 	t.Chdir(t.TempDir()) // no .vsp.json unless the test writes one
 	c := &Config{
 		BaseURL: "https://qas.example.local:44300", Client: "100", Username: "TESTUSER", Password: "unused",
-		Mode: "expert", EnableTransports: true,
+		Mode: "expert", EnableTransports: true, EnableTransportUpload: true,
 	}
 	if cfg != nil {
 		cfg(c)
@@ -143,8 +143,8 @@ func TestUploadTransportGates(t *testing.T) {
 		"no --enable-transports":                     {func(c *Config) { c.EnableTransports = false }, paths, "enable-transports"},
 		"--transport-read-only":                      {func(c *Config) { c.TransportReadOnly = true }, paths, "transport read-only"},
 		"--allowed-transports does not cover it":     {func(c *Config) { c.AllowedTransports = []string{"ABCK*"} }, paths, "allowed"},
-		"focused mode":                               {func(c *Config) { c.Mode = "focused" }, paths, "expert mode only"},
-		"hyperfocused mode":                          {func(c *Config) { c.Mode = "hyperfocused" }, paths, "expert mode only"},
+		"no --enable-transport-upload":               {func(c *Config) { c.EnableTransportUpload = false }, paths, "enable-transport-upload"},
+		"no --enable-transport-upload, any mode":     {func(c *Config) { c.EnableTransportUpload = false; c.Mode = "hyperfocused" }, paths, "enable-transport-upload"},
 		"another client named":                       {nil, map[string]any{"cofile_path": co, "datafile_path": da, "client": "200"}, "own system"},
 		"another system named":                       {nil, map[string]any{"cofile_path": co, "datafile_path": da, "system": "PRD"}, "own system"},
 		"a directory named":                          {nil, map[string]any{"cofile_path": co, "datafile_path": da, "dir": "/tmp"}, "own system"},

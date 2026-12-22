@@ -86,7 +86,7 @@ func orDefaultClient(c string) string {
 // Every gate runs before any file is read and before ZADT_VSP is dialled:
 // --read-only and --transport-read-only refuse, --enable-transports is
 // required, --allowed-transports applies to the request, the server must be
-// in expert mode, and no target other than the server's own is accepted.
+// started with --enable-transport-upload, and no target other than the server's own is accepted.
 func (s *Server) handleUploadTransport(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	const op = "UploadTransport"
 	args := request.GetArguments()
@@ -95,9 +95,8 @@ func (s *Server) handleUploadTransport(ctx context.Context, request mcp.CallTool
 	if err := s.adtClient.CheckTransportUpload(""); err != nil {
 		return newToolResultError(err.Error()), nil
 	}
-	if s.config.Mode != "expert" {
-		return newToolResultError(fmt.Sprintf("%s is available in expert mode only (--mode expert), with --enable-transports; this server runs in %s mode",
-			op, orDefault(s.config.Mode, "focused"))), nil
+	if !s.config.EnableTransportUpload {
+		return newToolResultError(fmt.Sprintf("%s is switched off: start the server with --enable-transport-upload (and --enable-transports) to allow it", op)), nil
 	}
 	if err := s.checkOwnTarget(args); err != nil {
 		return newToolResultError(err.Error()), nil

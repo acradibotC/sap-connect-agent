@@ -16,8 +16,7 @@
       "args": [
         "--url", "http://your-sap-host:50000",
         "--user", "YOUR_USERNAME",
-        "--client", "001",
-        "--mode", "focused"
+        "--client", "001"
       ],
       "env": {
         "SAP_PASSWORD": "YOUR_PASSWORD_HERE"

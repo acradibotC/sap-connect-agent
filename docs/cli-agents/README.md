@@ -214,7 +214,6 @@ SAP_USER = "YOUR_USER"
 SAP_PASSWORD = "<password>"
 SAP_CLIENT = "001"
 SAP_READ_ONLY = "true"
-SAP_MODE = "focused"
 ```
 
 > **Note:** `codex.toml` contains credentials — add it to `.gitignore`. Project-local vs `~/.codex/config.toml` scope depends on your Codex version.
@@ -534,7 +533,6 @@ export SAP_URL=https://your-sap-host:44300
 export SAP_USER=your-username
 export SAP_PASSWORD=your-password
 export SAP_CLIENT=001          # default
-export SAP_MODE=focused        # focused (98 tools) or expert (148)
 ```
 
 More info: [README](../../README.md) | [MCP tools](../tools.md)

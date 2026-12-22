@@ -15,7 +15,7 @@ go test -tags=integration -v ./pkg/adt/  # Integration (needs SAP)
 cd internal/hub/web && npm run build     # The management page (output in dist/, which is committed)
 ```
 
-Key flags: `--mode focused|expert|hyperfocused`, `--read-only`, `--allowed-packages "Z*"`, `--block-free-sql`, `--disabled-groups 5THD`
+Key flags: `--read-only`, `--allowed-packages "Z*"`, `--block-free-sql`, `--enable-transports`
 
 The working copy uses CRLF line endings on Windows; the repository stores LF.
 
@@ -27,10 +27,8 @@ The working copy uses CRLF line endings on Windows; the repository stores LF.
 cmd/sca-m/              CLI entry + commands (devops_*.go per command family); hub.go = `sca-m hub`
 internal/mcp/
   handlers_*.go       Domain handlers (read, edit, debug, graph, ...)
-  tools_register.go   Mode logic (shouldRegister) + registration order
-  tools_<domain>.go   register*Tools per domain
-  tools_focused.go    Focused mode whitelist
-  handlers_universal.go  Hyperfocused single tool (SAP)
+  handlers_universal.go  The SAP tool: route functions, tried in order
+  tools_*.go          The standalone tools: not offered any more, kept as the catalogue the safety tests read (schemas, classification)
   help/*.txt          Help topics (embedded)
   readonly_classes_test.go  READ/MUTATE/EXECUTE classification of every tool and action
 internal/hub/         The hub: one MCP server for every SAP system
@@ -61,7 +59,7 @@ src/ + embedded/abap/ ZADT_VSP ABAP sources (embedded/ is generated from src/; C
 
 | Task | Files |
 |------|-------|
-| Add MCP tool | `tools_<domain>.go` + `handlers_*.go` + `tools_focused.go` (see below) |
+| Add an operation | a handler in `handlers_*.go` and a route of the `SAP` tool (see below) |
 | Add ADT operation | the domain file in `pkg/adt/`; `package_guard.go` when mutating |
 | Change help text | `internal/mcp/help/<topic>.txt`, then regenerate the help golden |
 | Change the hub's tools | `internal/hub/server.go` |
@@ -74,7 +72,9 @@ src/ + embedded/abap/ ZADT_VSP ABAP sources (embedded/ is generated from src/; C
 
 ---
 
-## Adding a New MCP Tool
+## Adding an operation
+
+The server offers one tool, `SAP(action, target, params)`. The standalone tools and the `focused`/`expert` modes are not offered any more; their definitions stay in `tools_*.go` because the safety tests take parameter schemas and classifications from them.
 
 1. Handler in `handlers_*.go`:
 ```go
@@ -85,12 +85,10 @@ func (s *Server) handleX(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
     return mcp.NewToolResultText(format(result)), nil
 }
 ```
-2. Register it in the matching `tools_<domain>.go` with `shouldRegister("X")`. A new domain also needs a call in `tools_register.go`.
-3. Route it in `handlers_analysis.go` (or the appropriate router).
-4. Add it to `tools_focused.go` if it is needed in focused mode.
-5. Classify it in `internal/mcp/readonly_classes_test.go` as READ, MUTATE or EXECUTE. The read-only invariant test fails with "classify me" otherwise.
-6. Run `go test ./internal/mcp -run 'TestToolRegistryGolden|TestHelpGolden' -update-tools-golden -update-help-golden` and commit the golden diff.
-7. The tool counts in README.md, CLAUDE.md and `docs/cli-agents/*.md` are checked by `docs_parity_test.go`; `docs/tools.md` is generated from the golden files.
+2. Route it: a case in the matching `route*Action` function, or a new one added to the list in `handleUniversalTool` and to `routeTable` in `readonly_invariant_test.go`.
+3. Describe it in `internal/mcp/help/<action>.txt`.
+4. Classify the action in `internal/mcp/readonly_classes_test.go` as READ, MUTATE or EXECUTE. The read-only invariant test fails with "classify me" otherwise.
+5. Run `go test ./internal/mcp -run 'TestToolRegistryGolden|TestHelpGolden' -update-tools-golden -update-help-golden` and commit the golden diff.
 
 **Safety gates come before any write.** Read-only, operation filters and free SQL are refused before anything is sent. With `--allowed-packages`, `checkMutation` may first send a read to resolve an existing object's package. It never writes before the gate has passed.
 

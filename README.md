@@ -26,17 +26,9 @@ This repository is a fork of [vibing-steampunk](https://github.com/acradibotC/sa
 
 What a given system supports depends on its release; `sca-m compat` reports it.
 
-## Tool modes
+## The SAP tool
 
-The server offers the same operations at three sizes. The smaller the set, the less of the model's context it takes.
-
-| Mode | Tools | |
-|---|---|---|
-| `hyperfocused` (default) | 1 tool | One `SAP` tool: `SAP(action, target, params)`. `SAP(action="help")` lists the actions. |
-| `focused` | 98 tools | One tool per common operation. |
-| `expert` | 148 tools | Everything, including low-level and destructive operations. |
-
-The full list is in [docs/tools.md](docs/tools.md).
+The server offers one tool, `SAP(action, target, params)`, which reaches every operation. `SAP(action="help")` lists the actions and `SAP(action="help", target="<action>")` explains one. They are listed in [docs/tools.md](docs/tools.md).
 
 ## The hub and the sap-connect plugin
 
@@ -107,7 +99,7 @@ Basic authentication, browser single sign-on (`--sso`), SAML, cookies, KeePassXC
 
 | File | Content |
 |---|---|
-| [docs/tools.md](docs/tools.md) | Every MCP tool, by mode |
+| [docs/tools.md](docs/tools.md) | The actions of the `SAP` tool |
 | [docs/cli.md](docs/cli.md) | Every command |
 | [docs/dev-notes.md](docs/dev-notes.md) | Technical background: sessions and locks, the debugger, SNC |
 | [docs/cli-agents](docs/cli-agents/README.md) | Client configuration for other assistants |

@@ -52,7 +52,6 @@ SAP_USER = "YOUR_USER"
 SAP_PASSWORD = "<password>"
 SAP_CLIENT = "001"
 SAP_READ_ONLY = "true"
-SAP_MODE = "focused"
 ```
 
 ```toml
@@ -67,7 +66,6 @@ SAP_USER = "YOUR_USER"
 SAP_PASSWORD = "<password>"
 SAP_CLIENT = "001"
 SAP_ALLOWED_OPS = "RSQ"
-SAP_MODE = "focused"
 ```
 
 ```toml
@@ -99,7 +97,6 @@ SAP_PASSWORD = "<password>"
         "SAP_PASSWORD": "<password>",
         "SAP_CLIENT": "001",
         "SAP_READ_ONLY": "true",
-        "SAP_MODE": "focused"
       }
     }
   }
@@ -120,7 +117,6 @@ enabled = true
 [mcp_servers.sap-adt.env]
 SAP_URL = "https://your-sap-host:44300"
 SAP_READ_ONLY = "true"
-SAP_MODE = "focused"
 ```
 
 ---
@@ -289,33 +285,9 @@ SAP_ALLOW_TRANSPORTABLE_EDITS = "false"
 
 ---
 
-## 6. Modes
+## 6. The tool
 
-VSP exposes different tool sets depending on the mode:
-
-| Mode | Tools | Use Case |
-|------|-------|----------|
-| `focused` | 98 | Default. Core ABAP development tools. Best for most testing. |
-| `expert` | 148 | All tools including AMDP debugger, UI5, gCTS, i18n, advanced features. |
-
-Set via `SAP_MODE` environment variable in the MCP config.
-
-### Disable Tool Groups
-
-To further reduce the tool surface (faster startup, less noise):
-
-```toml
-# Add to [mcp_servers.sap-adt.env]
-SAP_DISABLED_GROUPS = "5THD"
-```
-
-| Code | Group | Description |
-|------|-------|-------------|
-| `5` or `U` | UI5 | UI5/Fiori BSP management |
-| `T` | Tests | Unit test and ATC tools |
-| `H` | HANA | HANA/AMDP tools |
-| `D` | Debug | Debugger tools |
-| `C` | CDS | CDS-specific tools |
+The server offers one tool, `SAP(action, target, params)`; `SAP(action="help")` lists its actions.
 
 ---
 

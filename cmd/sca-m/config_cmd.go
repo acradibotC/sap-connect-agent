@@ -579,8 +579,9 @@ func runVspToMcp(cmd *cobra.Command, args []string) error {
 // --- Tools configuration commands ---
 
 var configToolsCmd = &cobra.Command{
-	Use:   "tools",
-	Short: "Manage tool visibility settings",
+	Use:    "tools",
+	Hidden: true, // per-tool visibility is for the standalone tools, which are no longer offered
+	Short:  "Manage tool visibility settings",
 	Long: `Manage granular tool visibility in .vsp.json.
 
 Tools can be enabled/disabled individually to control what the LLM sees.

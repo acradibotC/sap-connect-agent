@@ -44,7 +44,6 @@ cmd/sca-m/main.go            → CLI entry point (cobra + viper)
 internal/mcp/
   server.go                → MCP server struct, initialization
   tools_register.go        → Tool registration logic (mode + group filtering)
-  tools_focused.go         → Focused-mode tool whitelist
   tools_groups.go          → Disableable tool groups (5/U, T, H, D, C, G, R, I, X)
   handlers_*.go            → One file per tool category (20+ handler files)
 pkg/adt/
@@ -72,7 +71,6 @@ Write operations follow a strict lifecycle: **GetSource → SyntaxCheck → Lock
 1. **Add ADT client method** in the appropriate `pkg/adt/` file (read ops in `client.go`, writes in `crud.go`, dev tools in `devtools.go`, etc.)
 2. **Add handler** in `internal/mcp/handlers_<category>.go` — create a new handler file if no existing category fits
 3. **Register tool** in `internal/mcp/tools_register.go` within `registerTools()` — add it to the `allTools` map with its MCP schema
-4. **Add to focused mode** (if appropriate) in `internal/mcp/tools_focused.go`
 5. **Add to a tool group** (if applicable) in `internal/mcp/tools_groups.go`
 
 ### ADT Client Method Pattern

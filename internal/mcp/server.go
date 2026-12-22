@@ -18,10 +18,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/acradibotC/sap-connect-agent/pkg/adt"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	openrfc "github.com/oisee/open-rfc-go/rfc"
-	"github.com/acradibotC/sap-connect-agent/pkg/adt"
 )
 
 // AsyncTask represents a background task status.
@@ -129,6 +129,7 @@ type Config struct {
 	DisallowedOps           string
 	AllowedPackages         []string
 	EnableTransports        bool     // Explicitly enable transport management (default: disabled)
+	EnableTransportUpload   bool     // Explicitly allow upload_transport: files into DIR_TRANS and the import queue (default: disabled)
 	TransportReadOnly       bool     // Only allow read operations on transports (list, get)
 	AllowedTransports       []string // Whitelist specific transports (supports wildcards like "A4HK*")
 	AllowTransportableEdits bool     // Allow editing objects that require transport requests

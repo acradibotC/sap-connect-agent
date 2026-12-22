@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/joho/godotenv"
 	"github.com/acradibotC/sap-connect-agent/internal/mcp"
 	"github.com/acradibotC/sap-connect-agent/pkg/adt"
 	"github.com/acradibotC/sap-connect-agent/pkg/config"
+	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -46,7 +46,7 @@ Two modes of operation:
 
   MCP Server (default)  Connects Claude, Gemini CLI, Copilot, Codex, Qwen Code,
                         and other MCP-compatible agents to SAP systems.
-                        98 tools (focused), 148 (expert), or 1 universal tool (hyperfocused).
+                        One tool, SAP(action, target, params); SAP(action="help") lists the actions.
 
   CLI Mode              Direct terminal access: search, source, export, debug.
                         Multi-system profiles. Useful for scripts and pipelines.
@@ -79,7 +79,6 @@ Configuration files:
   sca-m config show       Display effective configuration
   sca-m config mcp-to-vsp Import systems from .mcp.json into .vsp.json
   sca-m config vsp-to-mcp Export .vsp.json systems to .mcp.json format
-  sca-m config tools      Manage per-tool visibility in .vsp.json
 
 Configuration priority: CLI flags > env vars > .env file > defaults
 Ready-to-use configs for 8 AI agents: docs/cli-agents/`,
@@ -163,6 +162,7 @@ func init() {
 	rootCmd.Flags().StringVar(&cfg.AllowedOps, "allowed-ops", "", "Whitelist of allowed operation types (e.g., \"RSQ\" for Read, Search, Query only)")
 	rootCmd.Flags().StringVar(&cfg.DisallowedOps, "disallowed-ops", "", "Blacklist of operation types to block (e.g., \"CDUA\" for Create, Delete, Update, Activate)")
 	rootCmd.Flags().StringSliceVar(&cfg.AllowedPackages, "allowed-packages", nil, "Restrict operations to specific packages (comma-separated, supports wildcards like Z*)")
+	rootCmd.Flags().BoolVar(&cfg.EnableTransportUpload, "enable-transport-upload", false, "Allow upload_transport: writes transport files into DIR_TRANS and adds the request to the import queue (needs --enable-transports; never imports)")
 	rootCmd.Flags().BoolVar(&cfg.EnableTransports, "enable-transports", false, "Enable transport management operations (disabled by default for safety)")
 	rootCmd.Flags().BoolVar(&cfg.TransportReadOnly, "transport-read-only", false, "Only allow read operations on transports (list, get)")
 	rootCmd.Flags().StringSliceVar(&cfg.AllowedTransports, "allowed-transports", nil, "Restrict transport operations to specific transports (comma-separated, supports wildcards like A4HK*)")
@@ -176,7 +176,7 @@ func init() {
 	rootCmd.Flags().StringVar(&cfg.TransportChoice, "transport-choice", "auto", "A write with no transport named: auto picks the object's own or an open request of yours that fits (and creates one with --enable-transports); off leaves it to SAP, which generates a request per write")
 
 	// Mode options
-	rootCmd.Flags().StringVar(&cfg.Mode, "mode", "hyperfocused", "Tool mode: hyperfocused (single universal SAP tool), focused (98 tools), or expert (148 tools)")
+	rootCmd.Flags().StringVar(&cfg.Mode, "mode", "hyperfocused", "Kept for older configurations: only hyperfocused, the one SAP tool")
 	rootCmd.Flags().StringVar(&cfg.DisabledGroups, "disabled-groups", "", "Disable tool groups: 5/U=UI5, T=Tests, H=HANA, D=Debug, N=i18n")
 
 	// Transport options
@@ -234,6 +234,10 @@ func init() {
 	viper.BindPFlag("allowed-transports", rootCmd.Flags().Lookup("allowed-transports"))
 	viper.BindPFlag("allow-transportable-edits", rootCmd.PersistentFlags().Lookup("allow-transportable-edits"))
 	viper.BindPFlag("mode", rootCmd.Flags().Lookup("mode"))
+	// The tool modes and groups belong to the standalone tools, which are no
+	// longer offered; the flags stay so that an older configuration still starts.
+	_ = rootCmd.Flags().MarkHidden("mode")
+	_ = rootCmd.Flags().MarkHidden("disabled-groups")
 	viper.BindPFlag("disabled-groups", rootCmd.Flags().Lookup("disabled-groups"))
 	viper.BindPFlag("verbose", rootCmd.PersistentFlags().Lookup("verbose"))
 
@@ -543,7 +547,7 @@ func resolveConfig(cmd *cobra.Command) {
 		cfg.InsecureSkipVerify = viper.GetBool("INSECURE")
 	}
 
-	// Mode: flag > SAP_MODE env > default (focused)
+	// Mode: flag > SAP_MODE env > default
 	if !cmd.Flags().Changed("mode") {
 		if envMode := viper.GetString("MODE"); envMode != "" {
 			cfg.Mode = envMode
@@ -727,8 +731,11 @@ func validateConfig() error {
 	}
 
 	// Validate mode
-	if cfg.Mode != "focused" && cfg.Mode != "expert" && cfg.Mode != "hyperfocused" {
-		return fmt.Errorf("invalid mode: %s (must be 'focused', 'expert', or 'hyperfocused')", cfg.Mode)
+	if cfg.Mode == "focused" || cfg.Mode == "expert" {
+		return fmt.Errorf("the %s tool mode is no longer offered: sca-m serves the one SAP tool, which reaches every operation. Remove --mode (or SAP_MODE)", cfg.Mode)
+	}
+	if cfg.Mode != "hyperfocused" {
+		return fmt.Errorf("invalid mode: %s", cfg.Mode)
 	}
 
 	// Check if we have either basic auth or cookies will be processed
