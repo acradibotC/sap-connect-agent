@@ -181,7 +181,24 @@ func TestRAPSourcesAreNamedByTheirFile(t *testing.T) {
 	wantObject(t, writeFixture(t, "zi_travel.bdef.asbdef", "managed implementation in class zbp_i_travel unique;\nstrict ( 2 );\ndefine behavior for ZI_Travel alias Travel\n{ create; }\ndefine behavior for ZI_Booking alias Booking\n{ }\n"), ObjectTypeBDEF, "ZI_TRAVEL")
 	wantRefused(t, writeFixture(t, "zi_one.bdef.asbdef", "managed;\ndefine behavior for ZI_Two\n{ }\n"), "ZI_ONE", "ZI_TWO")
 	wantObject(t, writeFixture(t, "zui_travel.srvd.srvdsrv", "@EndUserText.label: 'x'\ndefine service ZUI_Travel {\n  expose ZI_Travel;\n}\n"), ObjectTypeSRVD, "ZUI_TRAVEL")
+	wantObject(t, writeFixture(t, "zi_travel.dcls.asdcls", "@MappingRole: true\ndefine role ZI_Travel {\n  grant select on ZI_Travel where inheriting conditions from super;\n}\n"), ObjectTypeDCLS, "ZI_TRAVEL")
+	// A role may be named apart from its source.
+	wantObject(t, writeFixture(t, "zdemo_dcl.dcls.asdcls", "define role ZR_One { grant select on ZI_One; }\n"), ObjectTypeDCLS, "ZDEMO_DCL")
+	wantRefused(t, writeFixture(t, "zi_one.dcls.asdcls", "// define role ZI_ONE\ndefine view entity ZI_One as select from t { key a }\n"), "define role")
 	wantRefused(t, writeFixture(t, "zui_one.srvd.srvdsrv", "define service ZUI_Two { expose ZI_X; }\n"), "ZUI_ONE", "ZUI_TWO")
+}
+
+// SAP takes 60 characters for a DCL source's description, fewer than the
+// default one has for a long name.
+func TestAnAccessControlsDescriptionFits(t *testing.T) {
+	name := "zi_" + strings.Repeat("a", 37)
+	info, err := ParseABAPFile(writeFixture(t, name+".dcls.asdcls", "define role "+name+" { grant select on "+name+"; }\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(info.Description); n == 0 || n > 60 {
+		t.Errorf("description has %d characters: %q", n, info.Description)
+	}
 }
 
 // A file name that is not an object name is refused, not guessed from.

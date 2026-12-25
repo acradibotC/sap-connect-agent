@@ -161,6 +161,8 @@ func (b *ImportBuilder) RAPOrder() *ImportBuilder {
 		switch b.files[i].ObjectType {
 		case adt.ObjectTypeDDLS:
 			b.files[i].Priority = 10 // CDS views first
+		case adt.ObjectTypeDCLS:
+			b.files[i].Priority = 15 // Access controls after their views
 		case adt.ObjectTypeBDEF:
 			b.files[i].Priority = 20 // Behavior after CDS
 		case adt.ObjectTypeInterface:
@@ -694,6 +696,7 @@ func isABAPSourceFile(path string) bool {
 	extensions := []string{
 		".abap",
 		".asddls",
+		".asdcls",
 		".asbdef",
 		".srvdsrv",
 	}
@@ -707,7 +710,7 @@ func isABAPSourceFile(path string) bool {
 
 // getPriority returns import priority (lower = first).
 // Order: Interfaces → Classes (main) → Class includes → Program includes →
-// Programs → Function groups → DDLS → BDEF → SRVD. Program includes go
+// Programs → Function groups → DDLS → DCLS → BDEF → SRVD. Program includes go
 // before programs: a new program's INCLUDE statements fail its syntax check
 // until the includes exist.
 func getPriority(objType adt.CreatableObjectType, includeType adt.ClassIncludeType) int {
@@ -727,6 +730,8 @@ func getPriority(objType adt.CreatableObjectType, includeType adt.ClassIncludeTy
 		return 40
 	case adt.ObjectTypeDDLS:
 		return 50
+	case adt.ObjectTypeDCLS:
+		return 55
 	case adt.ObjectTypeBDEF:
 		return 60
 	case adt.ObjectTypeSRVD:

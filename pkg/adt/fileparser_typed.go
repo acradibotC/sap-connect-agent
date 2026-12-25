@@ -223,6 +223,9 @@ func checkFunctionStatement(filePath, name string) error {
 
 var (
 	ddlsDefine = regexp.MustCompile(`(?i)(?:^|[\s;])define\s+(?:(?:root|view|entity|table|function|abstract|custom|hierarchy|transient|external)\s+)+([a-z0-9_/]+)`)
+	// A DCL source may hold several roles, and a role need not carry the
+	// source's name: only that something is defined is checked.
+	dclsDefine = regexp.MustCompile(`(?i)(?:^|[\s;}])define\s+(?:role|aspect|accesspolicy|pfcg_mapping)\s+[a-z0-9_/]+`)
 	bdefDefine = regexp.MustCompile(`(?i)(?:^|[\s;])define\s+behavior\s+for\s+([a-z0-9_/]+)`)
 	srvdDefine = regexp.MustCompile(`(?i)(?:^|[\s;])define\s+service\s+([a-z0-9_/]+)`)
 	// An extension is named apart from what it extends, so its statement
@@ -248,6 +251,7 @@ func checkSourceDefinition(filePath string, kind CreatableObjectType, name strin
 	switch kind {
 	case ObjectTypeDDLS:
 		define, extend, want = ddlsDefine, ddlsExtend, "define view [entity] "+name
+	case ObjectTypeDCLS:
 	case ObjectTypeBDEF:
 		define, extend, want = bdefDefine, bdefExtend, "define behavior for "+name
 	case ObjectTypeSRVD:
@@ -270,6 +274,12 @@ func checkSourceDefinition(filePath string, kind CreatableObjectType, name strin
 		text.WriteString("\n")
 	}
 	src := text.String()
+	if kind == ObjectTypeDCLS {
+		if !dclsDefine.MatchString(src) {
+			return fmt.Errorf("could not find the definition in %s: expected define role %s", base, name)
+		}
+		return nil
+	}
 	d := define.FindStringSubmatchIndex(src)
 	e := extend.FindStringIndex(src)
 	if e != nil && (d == nil || e[0] < d[0]) {

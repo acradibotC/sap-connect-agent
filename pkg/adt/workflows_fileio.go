@@ -234,6 +234,8 @@ func exportExtension(objType CreatableObjectType) string {
 	// RAP object types (using ABAPGit-compatible extensions)
 	case ObjectTypeDDLS:
 		return ".ddls.asddls"
+	case ObjectTypeDCLS:
+		return ".dcls.asdcls"
 	case ObjectTypeBDEF:
 		return ".bdef.asbdef"
 	case ObjectTypeSRVD:

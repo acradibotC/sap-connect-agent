@@ -215,6 +215,7 @@ var readOnlyClasses = map[string]surfaceClass{
 	// --- SAP(): clsRead, query, search, grep ---
 	"SAP read PROG": clsRead, "SAP read CLAS": clsRead, "SAP read INTF": clsRead, "SAP read FUNC": clsRead,
 	"SAP read FUGR": clsRead, "SAP read INCL": clsRead, "SAP read DDLS": clsRead, "SAP read BDEF": clsRead,
+	"SAP read DCLS": clsRead,
 	"SAP read SRVD": clsRead, "SAP read SRVB": clsRead, "SAP read MSAG": clsRead, "SAP read VIEW": clsRead,
 	"SAP read ENHO": clsRead, "SAP read TABL": clsRead, "SAP read DEVC": clsRead, "SAP read DEVC inventory": clsRead, "SAP read IDOC": clsRead,
 	"SAP read TRAN": clsRead, "SAP read TYPE_INFO": clsRead, "SAP read STRUCT": clsRead,
@@ -238,6 +239,7 @@ var readOnlyClasses = map[string]surfaceClass{
 	// --- SAP(): edit ---
 	"SAP edit PROG": clsMutate, "SAP edit CLAS": clsMutate, "SAP edit INTF": clsMutate, "SAP edit FUNC": clsMutate,
 	"SAP edit INCL": clsMutate, "SAP edit DDLS": clsMutate, "SAP edit BDEF": clsMutate, "SAP edit SRVD": clsMutate,
+	"SAP edit DCLS": clsMutate,
 	"SAP edit MSAG": clsMutate, "SAP edit TABL": clsMutate,
 	"SAP edit EDITSOURCE":              clsMutate,
 	"SAP edit LOCK":                    clsMutate,
@@ -541,7 +543,7 @@ func actionCases() []actionCase {
 		// read
 		srcRead("PROG", "ZDEMO_REPORT"), srcRead("CLAS", "ZCL_DEMO"), srcRead("INTF", "ZIF_DEMO"),
 		srcRead("FUNC", "Z_DEMO_FM"), srcRead("FUGR", "ZDEMO_FG"), srcRead("INCL", "ZDEMO_INCL"),
-		srcRead("DDLS", "ZDEMO_DDLS"), srcRead("BDEF", "ZDEMO_BDEF"), srcRead("SRVD", "ZDEMO_SRV"),
+		srcRead("DDLS", "ZDEMO_DDLS"), srcRead("DCLS", "ZDEMO_DCLS"), srcRead("BDEF", "ZDEMO_BDEF"), srcRead("SRVD", "ZDEMO_SRV"),
 		srcRead("SRVB", "ZDEMO_SRVB"), srcRead("MSAG", "ZDEMO_MSG"), srcRead("VIEW", "ZDEMO_VIEW"),
 		srcRead("ENHO", "ZDEMO_ENHO"), srcRead("TABL", "ZDEMO_TAB"), srcRead("DEVC", "$TMP"),
 		srcRead("IDOC", "0000000000000001"), srcRead("TRAN", "ZDEMO_TCODE"), srcRead("TYPE_INFO", "ZDEMO_TYPE"),
@@ -578,7 +580,7 @@ func actionCases() []actionCase {
 
 		// edit
 		srcEdit("PROG", "ZDEMO_REPORT"), srcEdit("CLAS", "ZCL_DEMO"), srcEdit("INTF", "ZIF_DEMO"),
-		srcEdit("FUNC", "Z_DEMO_FM"), srcEdit("INCL", "ZDEMO_INCL"), srcEdit("DDLS", "ZDEMO_DDLS"),
+		srcEdit("FUNC", "Z_DEMO_FM"), srcEdit("INCL", "ZDEMO_INCL"), srcEdit("DDLS", "ZDEMO_DDLS"), srcEdit("DCLS", "ZDEMO_DCLS"),
 		srcEdit("BDEF", "ZDEMO_BDEF"), srcEdit("SRVD", "ZDEMO_SRV"), srcEdit("MSAG", "ZDEMO_MSG"),
 		srcEdit("TABL", "ZDEMO_TAB"),
 		{Name: "SAP edit EDITSOURCE", Action: "edit", Target: "EDITSOURCE", Like: "EditSource"},

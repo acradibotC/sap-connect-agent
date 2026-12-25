@@ -737,7 +737,7 @@
         "idempotentHint": false,
         "openWorldHint": true
       },
-      "description": "Create a new ABAP object. Supports: PROG/P (program), CLAS/OC (class), INTF/OI (interface), PROG/I (include), FUGR/F (function group), FUGR/FF (function module), DEVC/K (package), DDLS/DF (CDS view), BDEF/BDO (behavior definition), SRVD/SRV (service definition), SRVB/SVB (service binding), MSAG/N (message class)",
+      "description": "Create a new ABAP object. Supports: PROG/P (program), CLAS/OC (class), INTF/OI (interface), PROG/I (include), FUGR/F (function group), FUGR/FF (function module), DEVC/K (package), DDLS/DF (CDS view), DCLS/DL (CDS access control), BDEF/BDO (behavior definition), SRVD/SRV (service definition), SRVB/SVB (service binding), MSAG/N (message class)",
       "inputSchema": {
         "properties": {
           "binding_category": {
@@ -766,7 +766,7 @@
             "type": "string"
           },
           "object_type": {
-            "description": "Object type: PROG/P, CLAS/OC, INTF/OI, PROG/I, FUGR/F, FUGR/FF, DEVC/K, DDLS/DF, BDEF/BDO, SRVD/SRV, SRVB/SVB, MSAG/N",
+            "description": "Object type: PROG/P, CLAS/OC, INTF/OI, PROG/I, FUGR/F, FUGR/FF, DEVC/K, DDLS/DF, DCLS/DL, BDEF/BDO, SRVD/SRV, SRVB/SVB, MSAG/N",
             "type": "string"
           },
           "package_name": {
@@ -3168,7 +3168,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Absolute path to ABAP source file. Supported extensions: .prog.abap, .incl.abap, .clas.abap, .clas.testclasses.abap, .clas.locals_def.abap, .clas.locals_imp.abap, .intf.abap, .fugr.abap, .func.abap, .ddls.asddls, .bdef.asbdef, .srvd.srvdsrv",
+            "description": "Absolute path to ABAP source file. Supported extensions: .prog.abap, .incl.abap, .clas.abap, .clas.testclasses.abap, .clas.locals_def.abap, .clas.locals_imp.abap, .intf.abap, .fugr.abap, .func.abap, .ddls.asddls, .dcls.asdcls, .bdef.asbdef, .srvd.srvdsrv",
             "type": "string"
           },
           "package_name": {

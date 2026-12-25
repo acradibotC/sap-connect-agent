@@ -25,6 +25,7 @@ const (
 	ObjectTypeMessageClass  CreatableObjectType = "MSAG/N"
 	// RAP object types (read-only via ADT, created via RAP generators)
 	ObjectTypeDDLS CreatableObjectType = "DDLS/DF"  // CDS DDL Source
+	ObjectTypeDCLS CreatableObjectType = "DCLS/DL"  // CDS access control (DCL source)
 	ObjectTypeBDEF CreatableObjectType = "BDEF/BDO" // Behavior Definition
 	ObjectTypeSRVD CreatableObjectType = "SRVD/SRV" // Service Definition
 	ObjectTypeSRVB CreatableObjectType = "SRVB/SVB" // Service Binding
@@ -154,6 +155,11 @@ var objectTypes = map[CreatableObjectType]objectTypeInfo{
 		rootName:     "ddl:ddlSource",
 		namespace:    `xmlns:ddl="http://www.sap.com/adt/ddic/ddlsources"`,
 	},
+	ObjectTypeDCLS: {
+		creationPath: "/sap/bc/adt/acm/dcl/sources",
+		rootName:     "dcl:dclSource",
+		namespace:    `xmlns:dcl="http://www.sap.com/adt/acm/dclsources"`,
+	},
 	ObjectTypeBDEF: {
 		creationPath: "/sap/bc/adt/bo/behaviordefinitions",
 		rootName:     "bdef:behaviorDefinition",
@@ -262,6 +268,10 @@ func (c *Client) CreateObject(ctx context.Context, opts CreateObjectOptions) err
 	contentType := "application/*"
 	if opts.ObjectType == ObjectTypeBDEF {
 		contentType = "application/vnd.sap.adt.blues.v1+xml"
+	}
+	// The one type the DCL collection accepts, by its discovery document.
+	if opts.ObjectType == ObjectTypeDCLS {
+		contentType = "application/vnd.sap.adt.dclSource+xml"
 	}
 	if opts.ObjectType == ObjectTypeMessageClass {
 		contentType = "application/vnd.sap.adt.mc.messageclass+xml"
@@ -477,7 +487,7 @@ func buildCreateObjectBody(opts CreateObjectOptions, typeInfo objectTypeInfo, de
 			opts.PackageName)
 	}
 
-	// Standard object creation (DDLS uses standard body)
+	// Standard object creation (DDLS and DCLS use the standard body)
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <%s %s xmlns:adtcore="http://www.sap.com/adt/core"
   adtcore:description="%s"

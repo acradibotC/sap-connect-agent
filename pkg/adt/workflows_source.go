@@ -36,6 +36,7 @@ type GetSourceOptions struct {
 //   - FUGR: Function groups (name = function group name)
 //   - INCL: Includes (name = include name)
 //   - DDLS: CDS DDL sources (name = DDL source name)
+//   - DCLS: CDS access controls (name = DCL source name)
 //   - VIEW: DDIC database views (name = view name) - classic SE11 views
 //   - BDEF: Behavior Definitions (name = BDEF name) - RAP behavior implementation
 //   - SRVD: Service Definitions (name = SRVD name) - RAP service exposure
@@ -100,6 +101,9 @@ func (c *Client) GetSource(ctx context.Context, objectType, name string, opts *G
 	case "DDLS":
 		return c.GetDDLS(ctx, name)
 
+	case "DCLS":
+		return c.GetDCLS(ctx, name)
+
 	case "VIEW":
 		return c.GetView(ctx, name)
 
@@ -140,7 +144,7 @@ func (c *Client) GetSource(ctx context.Context, objectType, name string, opts *G
 		return c.GetEnhancement(ctx, name)
 
 	default:
-		return "", fmt.Errorf("unsupported object type: %s (supported: PROG, CLAS, INTF, FUNC, FUGR, INCL, DDLS, VIEW, BDEF, SRVD, SRVB, MSAG, ENHO)", objectType)
+		return "", fmt.Errorf("unsupported object type: %s (supported: PROG, CLAS, INTF, FUNC, FUGR, INCL, DDLS, DCLS, VIEW, BDEF, SRVD, SRVB, MSAG, ENHO)", objectType)
 	}
 }
 
@@ -328,10 +332,10 @@ func (c *Client) WriteSource(ctx context.Context, objectType, name, source strin
 
 	// Validate object type
 	switch objectType {
-	case "PROG", "CLAS", "INTF", "INCL", "DDLS", "BDEF", "SRVD", "SRVB", "TABL":
+	case "PROG", "CLAS", "INTF", "INCL", "DDLS", "DCLS", "BDEF", "SRVD", "SRVB", "TABL":
 		// Supported types
 	default:
-		result.Message = fmt.Sprintf("Unsupported object type: %s (supported: PROG, CLAS, INTF, FUNC, INCL, DDLS, BDEF, SRVD, SRVB, TABL)", objectType)
+		result.Message = fmt.Sprintf("Unsupported object type: %s (supported: PROG, CLAS, INTF, FUNC, INCL, DDLS, DCLS, BDEF, SRVD, SRVB, TABL)", objectType)
 		return result, nil
 	}
 
@@ -396,6 +400,8 @@ func (c *Client) WriteSource(ctx context.Context, objectType, name, source strin
 			_, probeErr = c.GetInclude(ctx, name)
 		case "DDLS":
 			_, probeErr = c.GetDDLS(ctx, name)
+		case "DCLS":
+			_, probeErr = c.GetDCLS(ctx, name)
 		case "BDEF":
 			_, probeErr = c.GetBDEF(ctx, name)
 		case "SRVD":
@@ -516,6 +522,8 @@ func writeSourceUpdateObjectURL(objectType, name string) (string, bool) {
 		return fmt.Sprintf("/sap/bc/adt/programs/includes/%s", url.PathEscape(name)), true
 	case "DDLS":
 		return GetObjectURL(ObjectTypeDDLS, name, ""), true
+	case "DCLS":
+		return GetObjectURL(ObjectTypeDCLS, name, ""), true
 	case "BDEF":
 		return GetObjectURL(ObjectTypeBDEF, name, ""), true
 	case "SRVD":
@@ -750,7 +758,7 @@ func (c *Client) writeSourceCreate(ctx context.Context, objectType, name, source
 
 		return result, nil
 
-	case "DDLS", "BDEF", "SRVD":
+	case "DDLS", "DCLS", "BDEF", "SRVD":
 		// Get object type and URL
 		var objType CreatableObjectType
 		var objectURL string
@@ -758,6 +766,9 @@ func (c *Client) writeSourceCreate(ctx context.Context, objectType, name, source
 		case "DDLS":
 			objType = ObjectTypeDDLS
 			objectURL = GetObjectURL(ObjectTypeDDLS, name, "")
+		case "DCLS":
+			objType = ObjectTypeDCLS
+			objectURL = GetObjectURL(ObjectTypeDCLS, name, "")
 		case "BDEF":
 			objType = ObjectTypeBDEF
 			objectURL = GetObjectURL(ObjectTypeBDEF, name, "")
@@ -844,7 +855,7 @@ func (c *Client) writeSourceCreate(ctx context.Context, objectType, name, source
 			return result, nil
 		}
 
-		// Syntax check (for DDLS, SRVD)
+		// Syntax check (for DDLS, DCLS, SRVD)
 		syntaxErrors, err := c.SyntaxCheck(ctx, objectURL, source)
 		if err != nil {
 			result.Message = fmt.Sprintf("Syntax check failed: %v", err)
@@ -1230,12 +1241,14 @@ func (c *Client) writeSourceUpdate(ctx context.Context, objectType, name, source
 
 		return result, nil
 
-	case "DDLS", "BDEF", "SRVD", "TABL":
+	case "DDLS", "DCLS", "BDEF", "SRVD", "TABL":
 		// Get object URL
 		var objectURL string
 		switch objectType {
 		case "DDLS":
 			objectURL = GetObjectURL(ObjectTypeDDLS, name, "")
+		case "DCLS":
+			objectURL = GetObjectURL(ObjectTypeDCLS, name, "")
 		case "BDEF":
 			objectURL = GetObjectURL(ObjectTypeBDEF, name, "")
 		case "SRVD":

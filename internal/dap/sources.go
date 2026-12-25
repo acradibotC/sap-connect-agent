@@ -91,7 +91,7 @@ func fileTarget(path string) (string, error) {
 		return "", fmt.Errorf("%s is a %s, which has no ABAP lines to stop on", filepath.Base(path), info.ObjectType)
 	}
 	switch info.ObjectType {
-	case adt.ObjectTypeDDLS, adt.ObjectTypeSRVD:
+	case adt.ObjectTypeDDLS, adt.ObjectTypeDCLS, adt.ObjectTypeSRVD:
 		return "", fmt.Errorf("%s is a %s, which has no ABAP lines to stop on", filepath.Base(path), info.ObjectType)
 	}
 	return normURI(uri), nil

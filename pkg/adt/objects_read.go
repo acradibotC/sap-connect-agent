@@ -481,6 +481,20 @@ func (c *Client) GetDDLS(ctx context.Context, ddlsName string) (string, error) {
 	return string(resp.Body), nil
 }
 
+// GetDCLS retrieves the source code of a CDS access control (DCL source).
+func (c *Client) GetDCLS(ctx context.Context, dclsName string) (string, error) {
+	sourcePath := fmt.Sprintf("/sap/bc/adt/acm/dcl/sources/%s/source/main", url.PathEscape(strings.ToUpper(dclsName)))
+	resp, err := c.transport.Request(ctx, sourcePath, &RequestOptions{
+		Method: http.MethodGet,
+		Accept: "text/plain",
+	})
+	if err != nil {
+		return "", fmt.Errorf("getting DCLS source: %w", err)
+	}
+
+	return string(resp.Body), nil
+}
+
 // --- RAP Object Operations (BDEF, SRVD, SRVB) ---
 
 // GetBDEF retrieves the source code of a Behavior Definition.

@@ -174,6 +174,10 @@ func ParseABAPFile(filePath string) (*ABAPFileInfo, error) {
 		if err = typed(ObjectTypeDDLS, ".ddls.asddls"); err == nil {
 			err = checkSourceDefinition(filePath, ObjectTypeDDLS, info.ObjectName)
 		}
+	case hasSuffix(".dcls.asdcls"):
+		if err = typed(ObjectTypeDCLS, ".dcls.asdcls"); err == nil {
+			err = checkSourceDefinition(filePath, ObjectTypeDCLS, info.ObjectName)
+		}
 	case hasSuffix(".bdef.asbdef"):
 		if err = typed(ObjectTypeBDEF, ".bdef.asbdef"); err == nil {
 			err = checkSourceDefinition(filePath, ObjectTypeBDEF, info.ObjectName)
@@ -203,7 +207,7 @@ func ParseABAPFile(filePath string) (*ABAPFileInfo, error) {
 			break
 		}
 		if !hasSuffix(".abap") {
-			return nil, fmt.Errorf("unsupported file extension: %s (expected .clas.abap, .clas.testclasses.abap, .clas.locals_def.abap, .clas.locals_imp.abap, .prog.abap, .incl.abap, .intf.abap, .fugr.abap, {group}.fugr.{module}.abap, .func.abap, .ddls.asddls, .bdef.asbdef, or .srvd.srvdsrv)", filepath.Ext(baseName))
+			return nil, fmt.Errorf("unsupported file extension: %s (expected .clas.abap, .clas.testclasses.abap, .clas.locals_def.abap, .clas.locals_imp.abap, .prog.abap, .incl.abap, .intf.abap, .fugr.abap, {group}.fugr.{module}.abap, .func.abap, .ddls.asddls, .dcls.asdcls, .bdef.asbdef, or .srvd.srvdsrv)", filepath.Ext(baseName))
 		}
 		// Generic .abap: typed from the first statement. This used to call
 		// back into ParseABAPFile on the same path, which landed here again,
@@ -306,6 +310,10 @@ func ParseABAPFile(filePath string) (*ABAPFileInfo, error) {
 	// Provide default description if none found
 	if info.Description == "" {
 		info.Description = fmt.Sprintf("Generated from %s", filepath.Base(filePath))
+	}
+	// SAP refuses a DCL source whose description is longer than this.
+	if d := []rune(info.Description); info.ObjectType == ObjectTypeDCLS && len(d) > 60 {
+		info.Description = string(d[:60])
 	}
 
 	return info, nil

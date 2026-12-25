@@ -136,6 +136,8 @@ func (s *Server) handleSaveToFile(ctx context.Context, request mcp.CallToolReque
 	// RAP types
 	case "DDLS", "DDLS/DF":
 		objType = adt.ObjectTypeDDLS
+	case "DCLS", "DCLS/DL":
+		objType = adt.ObjectTypeDCLS
 	case "BDEF", "BDEF/BDO":
 		objType = adt.ObjectTypeBDEF
 	case "SRVD", "SRVD/SRV":

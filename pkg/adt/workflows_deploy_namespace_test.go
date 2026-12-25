@@ -58,6 +58,12 @@ func TestBuildObjectURLWithParent_NamespaceCasing(t *testing.T) {
 			want:    "/sap/bc/adt/ddic/ddl/sources/%2Fnamespace%2Fi_demo",
 		},
 		{
+			name:    "namespaced DCLS stays lowercase",
+			objType: ObjectTypeDCLS,
+			objName: "/NAMESPACE/I_DEMO",
+			want:    "/sap/bc/adt/acm/dcl/sources/%2Fnamespace%2Fi_demo",
+		},
+		{
 			name:    "namespaced BDEF stays lowercase",
 			objType: ObjectTypeBDEF,
 			objName: "/NAMESPACE/I_DEMO",

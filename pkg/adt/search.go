@@ -62,6 +62,8 @@ func CanonicalObjectType(s string) string {
 		return "ENQU/DL"
 	case "DDLS":
 		return "DDLS/DF"
+	case "DCLS":
+		return "DCLS/DL"
 	case "MSAG":
 		return "MSAG/N"
 	case "TRAN":
