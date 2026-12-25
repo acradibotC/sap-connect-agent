@@ -45,6 +45,9 @@ type CreateObjectOptions struct {
 	ParentName string `json:"parentName,omitempty"`
 	// For packages - the software component (required for transportable packages)
 	SoftwareComponent string `json:"softwareComponent,omitempty"`
+	// For packages - the transport layer (e.g. "ZDEV"). Ignored for local
+	// packages; a system may refuse a transportable package without one (TR427).
+	TransportLayer string `json:"transportLayer,omitempty"`
 
 	// RAP-specific options
 	// For BDEF: the root CDS entity name (e.g., "ZTRAVEL" for define behavior for ZTRAVEL)
@@ -339,6 +342,7 @@ func buildCreateObjectBody(opts CreateObjectOptions, typeInfo objectTypeInfo, de
 			// Transportable package - use provided software component or empty
 			// SAP requires explicit software component for transportable packages
 			softwareComponent = opts.SoftwareComponent
+			transportLayer = opts.TransportLayer
 		}
 		return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <%s %s xmlns:adtcore="http://www.sap.com/adt/core"
@@ -364,8 +368,8 @@ func buildCreateObjectBody(opts CreateObjectOptions, typeInfo objectTypeInfo, de
 			opts.ObjectType,
 			responsible,
 			opts.PackageName,
-			softwareComponent,
-			transportLayer,
+			escapeXML(softwareComponent),
+			escapeXML(transportLayer),
 			typeInfo.rootName)
 	}
 

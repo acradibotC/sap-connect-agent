@@ -986,6 +986,10 @@
           "transport": {
             "description": "Transport request number (required for transportable packages, e.g., 'A4HK900114')",
             "type": "string"
+          },
+          "transport_layer": {
+            "description": "Transport layer for a transportable package (e.g., 'ZDEV'). Needed where SAP refuses an empty one (TR427 'Use transport layer ...'). Ignored for local packages.",
+            "type": "string"
           }
         },
         "required": [

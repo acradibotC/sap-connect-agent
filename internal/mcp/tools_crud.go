@@ -131,6 +131,9 @@ func (s *Server) registerCRUDTools(shouldRegister func(string) bool) {
 			mcp.WithString("software_component",
 				mcp.Description("Software component name (required for transportable packages, e.g., 'HOME', 'ZLOCAL'). Use GetInstalledComponents to list available components."),
 			),
+			mcp.WithString("transport_layer",
+				mcp.Description("Transport layer for a transportable package (e.g., 'ZDEV'). Needed where SAP refuses an empty one (TR427 'Use transport layer ...'). Ignored for local packages."),
+			),
 		), s.handleCreatePackage)
 	}
 

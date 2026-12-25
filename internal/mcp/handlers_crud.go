@@ -254,6 +254,17 @@ func (s *Server) handleCreateObject(ctx context.Context, request mcp.CallToolReq
 		BindingCategory:   bindingCategory,
 	}
 
+	// A package created through this tool needs the same two values as one
+	// created through CreatePackage.
+	if opts.ObjectType == adt.ObjectTypePackage {
+		if sc, ok := request.GetArguments()["software_component"].(string); ok {
+			opts.SoftwareComponent = strings.ToUpper(sc)
+		}
+		if tl, ok := request.GetArguments()["transport_layer"].(string); ok {
+			opts.TransportLayer = strings.ToUpper(tl)
+		}
+	}
+
 	// A function module needs more than the creation POST: the creation
 	// document's fmodule:processingType is ignored (the module comes back
 	// "normal" however loudly the request asked for "rfc"), and its signature
@@ -327,6 +338,11 @@ func (s *Server) handleCreatePackage(ctx context.Context, request mcp.CallToolRe
 		softwareComponent = strings.ToUpper(sc)
 	}
 
+	transportLayer := ""
+	if tl, ok := request.GetArguments()["transport_layer"].(string); ok && tl != "" {
+		transportLayer = strings.ToUpper(tl)
+	}
+
 	// Transportable packages require transport parameter
 	if !strings.HasPrefix(name, "$") && transport == "" {
 		return newToolResultError("transport is required for creating transportable packages (non-$ packages). Use --enable-transports flag."), nil
@@ -339,6 +355,7 @@ func (s *Server) handleCreatePackage(ctx context.Context, request mcp.CallToolRe
 		PackageName:       parent, // Parent package
 		Transport:         transport,
 		SoftwareComponent: softwareComponent,
+		TransportLayer:    transportLayer,
 	}
 
 	err := s.adtClient.CreateObject(ctx, opts)
